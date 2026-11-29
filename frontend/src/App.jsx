@@ -91,6 +91,9 @@ function Shell() {
   const [siteState, setSiteState] = useState(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
+  const isInstalledApp =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true);
 
   const fetchSiteState = useCallback(() => {
     fetch(`${API}/site-state`, { signal: AbortSignal.timeout?.(6000) })
@@ -114,35 +117,43 @@ function Shell() {
       loadProviders(true).catch(() => {});
     });
     sock.on('site:update', () => {
-      setUpdateAvailable(true);
+      // Browser website updates automatically; installed mobile/desktop app shows update prompt
+      if (isInstalledApp) {
+        setUpdateAvailable(true);
+      } else {
+        window.location.reload();
+      }
     });
     return () => sock.disconnect();
-  }, [fetchSiteState]);
+  }, [fetchSiteState, isInstalledApp]);
 
-  // Detect Service Worker updates in the installed PWA app / browser
+  // Detect Service Worker updates: auto-reload on website, prompt in installed PWA app
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return undefined;
     let refreshing = false;
-    const onControllerChange = () => {
-      if (!refreshing) {
-        refreshing = true;
+    const triggerUpdate = () => {
+      if (refreshing) return;
+      refreshing = true;
+      if (isInstalledApp) {
         setUpdateAvailable(true);
+      } else {
+        window.location.reload();
       }
     };
-    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    navigator.serviceWorker.addEventListener('controllerchange', triggerUpdate);
     navigator.serviceWorker.getRegistration().then((reg) => {
       if (!reg) return;
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
         nw?.addEventListener('statechange', () => {
           if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-            setUpdateAvailable(true);
+            triggerUpdate();
           }
         });
       });
     }).catch(() => {});
-    return () => navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
-  }, []);
+    return () => navigator.serviceWorker.removeEventListener('controllerchange', triggerUpdate);
+  }, [isInstalledApp]);
 
   /*
    * An SPA keeps the previous page's scroll offset when a route swaps in, so
@@ -208,7 +219,7 @@ function Shell() {
       </Suspense>
       <ToastHost />
       <GlobalReportButton />
-      {updateAvailable && (
+      {isInstalledApp && updateAvailable && (
         <div className="fixed bottom-16 left-4 right-4 z-[130] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-[#12121b]/95 px-4 py-3 text-xs text-white shadow-2xl backdrop-blur-xl sm:bottom-5">
           <div className="flex items-center gap-2.5">
             <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/20 text-primaryLight">

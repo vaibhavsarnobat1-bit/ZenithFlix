@@ -450,14 +450,7 @@ export default function Player({
       if (!readyRef.current) {
         if (startBy.current && now > startBy.current) {
           startBy.current = 0;
-          if (cage && !cageTried.current) {
-            // The guard is on and nothing came back at all: retry this same
-            // server uncaged before walking the chain.
-            cageTried.current = true;
-            setCageOff(true);
-            setFrameKey((k) => k + 1);
-            return;
-          }
+          // Never drop the pop-up cage automatically — advance to the next caged server instead.
           if (!advance()) setFailed(true);
         }
         return;
