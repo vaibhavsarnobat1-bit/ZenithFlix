@@ -13,6 +13,7 @@ const adminRoutes = require('./routes/admin');
 const groupRoutes = require('./routes/groups');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET, ADMIN_ROLES } = require('./middleware/adminAuth');
+const { createRateLimiter } = require('./middleware/rateLimit');
 const siteState = require('./lib/siteState');
 
 const production = process.env.NODE_ENV === 'production';
@@ -59,6 +60,8 @@ const corsOptions = {
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 };
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: corsOptions,
@@ -67,14 +70,23 @@ const io = new Server(server, {
   maxHttpBufferSize: 64 * 1024,
 });
 
+// Security headers for every backend response
 app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  if (production) {
+    res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  }
   if (!originAllowed(req.headers.origin)) {
     return res.status(403).json({ error: 'This browser origin is not allowed. Configure CORS_ORIGIN on the backend.' });
   }
   next();
 });
 app.use(cors(corsOptions));
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
+app.use('/api', createRateLimiter({ windowMs: 60 * 1000, max: 240, message: 'API rate limit exceeded' }));
 
 function publicHttps(value, originOnly = false) {
   try {

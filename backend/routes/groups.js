@@ -2,8 +2,14 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const prisma = require('../lib/prisma');
 const { JWT_SECRET } = require('../middleware/adminAuth');
+const { createRateLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
+const reportLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 12,
+  message: 'Too many reports submitted. Please wait before submitting again.',
+});
 
 function optionalUser(req) {
   const header = req.headers.authorization || '';
@@ -130,7 +136,7 @@ router.get('/groups/:roomId', async (req, res) => {
 /**
  * Public: submit a moderation report (group, user, or content).
  */
-router.post('/reports', async (req, res) => {
+router.post('/reports', reportLimiter, async (req, res) => {
   const { targetType, targetId, reason, details, reporterName } = req.body || {};
   const validTypes = ['GROUP', 'USER', 'CONTENT'];
   if (!validTypes.includes(targetType)) {

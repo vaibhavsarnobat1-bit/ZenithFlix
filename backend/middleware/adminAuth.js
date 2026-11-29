@@ -2,6 +2,9 @@ const jwt = require('jsonwebtoken');
 const prisma = require('../lib/prisma');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-zenithflix-key-2026';
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  console.warn('[SECURITY] JWT_SECRET is not set in production! Configure a strong random JWT_SECRET immediately.');
+}
 
 const ADMIN_ROLES = ['SUPPORT', 'MODERATOR', 'SUPER_ADMIN'];
 

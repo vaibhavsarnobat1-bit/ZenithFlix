@@ -7,6 +7,7 @@ const prisma = require('../lib/prisma');
 const tmdb = require('../lib/tmdb');
 const siteState = require('../lib/siteState');
 const { PROVIDERS } = require('../lib/providers');
+const { createRateLimiter } = require('../middleware/rateLimit');
 const {
   JWT_SECRET,
   ADMIN_ROLES,
@@ -27,8 +28,15 @@ const emitAdminActivity = (req, event, payload) => {
   req.app.locals.io?.to('admins').emit(event, { ...payload, at: new Date().toISOString() });
 };
 
-/* ── Auth ──────────────────────────────────────────────────────── */
-router.post('/login', async (req, res) => {
+/* ── Auth (Brute-force protected: max 8 attempts / 15 min) ────── */
+const adminLoginLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 8,
+  message: 'Too many admin login attempts. Account temporarily rate-limited.',
+  keyFn: (req, ip) => `admin-login:${ip}:${String(req.body?.email || '').trim().toLowerCase()}`,
+});
+
+router.post('/login', adminLoginLimiter, async (req, res) => {
   const { email, password } = req.body || {};
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
