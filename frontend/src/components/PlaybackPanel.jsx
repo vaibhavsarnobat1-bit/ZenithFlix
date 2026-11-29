@@ -5,12 +5,13 @@ import { scrim, spring } from '../lib/motion';
 import { languageName } from '../lib/providers';
 
 const DUB_SERVER_MAP = {
-  hi: ['hindi-vidsrc', 'hindi-superembed', 'hindi-filmku', 'hindi-smashystream', 'autoembed-hindi', 'autoembed-nitro', 'autoembed-multi', 'zxc-hindi', 'embed-su-hindi', 'moviebox-hindi'],
-  ta: ['autoembed-tamil', 'autoembed-multi', 'zxc-tamil'],
-  te: ['autoembed-telugu', 'autoembed-multi', 'zxc-telugu'],
+  // autoembed-hindi / autoembed-nitro were nxsha.space twice more; folded.
+  hi: ['autoembed-multi', 'hindi-smashystream', 'zxc-hindi'],
+  ta: ['autoembed-multi', 'zxc-tamil'],
+  te: ['autoembed-multi', 'zxc-telugu'],
   ml: ['autoembed-multi'],
   kn: ['autoembed-multi'],
-  en: ['vidsrcpm', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'],
+  en: ['vidlink', 'vidsrcpm', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'],
 };
 
 const PANEL_LANGS = [

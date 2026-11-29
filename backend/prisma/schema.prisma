@@ -7,15 +7,22 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = "file:./dev.db"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-  id        String   @id @default(uuid())
-  username  String   @unique
-  email     String   @unique
-  password  String
-  createdAt DateTime @default(now())
+  id              String     @id @default(uuid())
+  username        String     @unique
+  email           String     @unique
+  password        String
+  role            String     @default("USER") // USER | SUPPORT | MODERATOR | SUPER_ADMIN
+  status          String     @default("ACTIVE") // ACTIVE | SUSPENDED
+  suspendedAt     DateTime?
+  suspendedReason String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @default(now()) @updatedAt
+  auditLogs       AuditLog[] @relation("AdminAuditLogs")
+  reviewedReports Report[]   @relation("ReviewedReports")
 }
 
 model RoomHistory {
@@ -23,4 +30,52 @@ model RoomHistory {
   roomId    String
   url       String?
   createdAt DateTime @default(now())
+}
+
+model Group {
+  id               String   @id @default(uuid())
+  roomId           String   @unique
+  name             String
+  status           String   @default("APPROVED") // APPROVED | HIDDEN | ARCHIVED | REMOVED
+  hostUsername     String?
+  createdById      String?
+  mediaType        String?
+  tmdbId           Int?
+  title            String?
+  provider         String?
+  isActive         Boolean  @default(true)
+  moderationReason String?
+  updatedById      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Report {
+  id               String   @id @default(uuid())
+  targetType       String   // GROUP | USER | CONTENT
+  targetId         String
+  reason           String
+  details          String?
+  status           String   @default("OPEN") // OPEN | IN_REVIEW | RESOLVED | DISMISSED
+  actionTaken      String?
+  resolutionReason String?
+  reporterName     String?
+  reporterUserId   String?
+  reviewedById     String?
+  reviewedBy       User?    @relation("ReviewedReports", fields: [reviewedById], references: [id])
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  adminId    String
+  admin      User     @relation("AdminAuditLogs", fields: [adminId], references: [id])
+  adminEmail String
+  adminRole  String
+  action     String
+  targetType String
+  targetId   String?
+  changes    String?
+  createdAt  DateTime @default(now())
 }

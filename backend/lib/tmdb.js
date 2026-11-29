@@ -386,4 +386,10 @@ module.exports = {
   FEED_NAMES: Object.keys(FEEDS),
   hasFeed: (name) => Object.prototype.hasOwnProperty.call(FEEDS, name),
   keyConfigured: () => Boolean(KEY()),
+  cacheStats: () => ({ size: cache.size }),
+  clearCache: () => {
+    const count = cache.size;
+    cache.clear();
+    return count;
+  },
 };

@@ -3,12 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowLeft, Check, Copy, Crown, Gauge, Link2, ListVideo, MessageSquare, Monitor, Pause, Play,
+  ArrowLeft, Check, Copy, Crown, Flag, Gauge, Link2, ListVideo, MessageSquare, Monitor, Pause, Play,
   RefreshCw, Search, Send, Share2, Users, Wifi, X,
 } from 'lucide-react';
 import Player from '../components/Player';
 import NeedsBackend from '../components/NeedsBackend';
-import { PARTY_ORIGIN, PUBLIC_WEB_ORIGIN, SOCKET_ORIGIN, mediaTypeOf, poster, titleOf, yearOf } from '../lib/config';
+import { API, PARTY_ORIGIN, PUBLIC_WEB_ORIGIN, SOCKET_ORIGIN, mediaTypeOf, poster, titleOf, yearOf } from '../lib/config';
 import { DEFAULT_SERVER } from '../lib/providers';
 import { matchesYouTubeSync } from '../lib/youtube';
 import { partyRequest, roomCredentials, saveRoomCredentials, P2PRoomSocket } from '../lib/party';
@@ -158,6 +158,11 @@ function TheatreRoomInner() {
   const [seekTime, setSeekTime] = useState('0');
   const [stream, setStream] = useState(null);
   const [legacyPreview, setLegacyPreview] = useState(false);
+  const [moderatedError, setModeratedError] = useState('');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('Inappropriate content');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportBusy, setReportBusy] = useState(false);
   const socketRef = useRef(null);
   const roomRef = useRef(room);
   const isHostRef = useRef(false);
@@ -439,6 +444,22 @@ function TheatreRoomInner() {
       setJoinError('This session resumed on another connection. Retry only if you want to resume it here.');
     });
     sock.on('user_joined', ({ username: name }) => { if (joinedRef.current && name !== username) toast(`${name} joined`); });
+    sock.on('group_moderated', (payload) => {
+      if (payload?.roomId === roomId && payload?.status && payload.status !== 'APPROVED') {
+        setModeratedError(`This watch party was ${payload.status.toLowerCase()} by a moderator${payload.reason ? `: ${payload.reason}` : '.'}`);
+      }
+    });
+
+    // Check backend group moderation status on mount
+    fetch(`${API}/groups/${encodeURIComponent(roomId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data?.group && data.group.status !== 'APPROVED') {
+          setModeratedError(`This watch party is ${data.group.status.toLowerCase()}${data.group.moderationReason ? `: ${data.group.moderationReason}` : '.'}`);
+        }
+      })
+      .catch(() => {});
+
     sock.connect();
     return () => {
       active = false;
@@ -704,6 +725,7 @@ function TheatreRoomInner() {
           </div>
           <div className="flex items-center gap-2">
             <Badge tone={joined ? 'live' : 'muted'}><Wifi className="h-2.5 w-2.5" /> {leaving ? 'Leaving' : joined ? 'Joined' : status === 'error' ? 'Not joined' : status === 'reconnecting' ? 'Reconnecting' : 'Joining'}</Badge>
+            <button onClick={() => setReportOpen(true)} title="Report this watch party" className={btn} aria-label="Report room"><Flag className="h-3.5 w-3.5" /><span className="hidden sm:inline">Report</span></button>
             <div className="hidden -space-x-2 sm:flex">{room.users.slice(0, 4).map((user) => <Avatar key={user.id} name={user.username} isHost={user.id === room.hostId} />)}</div>
             <button
               ref={chatToggleRef}
@@ -868,6 +890,64 @@ function TheatreRoomInner() {
           </div>}</div>
         </motion.aside>}</AnimatePresence>
       </div>
+
+      {moderatedError && (
+        <div className="fixed inset-0 z-[10000] grid place-items-center bg-black/90 p-6 backdrop-blur-xl">
+          <div className="w-full max-w-md rounded-3xl border border-red-500/30 bg-[#12121a] p-6 text-center shadow-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-400">Room Unavailable</p>
+            <h2 className="mt-2 font-display text-xl font-bold text-white">Watch Party Moderated</h2>
+            <p className="mt-2 text-sm text-textSub">{moderatedError}</p>
+            <button onClick={() => navigate('/')} className="mt-5 rounded-xl bg-ember-gradient px-5 py-2.5 text-sm font-bold text-white">Back to Home</button>
+          </div>
+        </div>
+      )}
+
+      {reportOpen && (
+        <div className="fixed inset-0 z-[10000] grid place-items-center bg-black/75 p-4 backdrop-blur-md">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setReportBusy(true);
+              try {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`${API}/reports`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+                  body: JSON.stringify({ targetType: 'GROUP', targetId: roomId, reason: reportReason, details: reportDetails, reporterName: username }),
+                });
+                if (!res.ok) throw new Error('Failed to submit report');
+                toast('Report submitted to moderators');
+                setReportOpen(false);
+                setReportDetails('');
+              } catch (err) {
+                toast(err.message || 'Could not submit report', { tone: 'warn' });
+              } finally {
+                setReportBusy(false);
+              }
+            }}
+            className="w-full max-w-md rounded-3xl border border-white/10 bg-[#12121a] p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg font-bold text-white">Report Watch Party</h3>
+              <button type="button" onClick={() => setReportOpen(false)} className="text-textMuted hover:text-white"><X className="h-4 w-4" /></button>
+            </div>
+            <p className="mt-1 text-xs text-textMuted">Room ID: {roomId}</p>
+            <label className="mt-4 block text-xs font-bold uppercase tracking-wider text-textMuted">Reason</label>
+            <select value={reportReason} onChange={(e) => setReportReason(e.target.value)} className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2.5 text-sm text-white outline-none">
+              <option>Inappropriate content</option>
+              <option>Spam or misleading room</option>
+              <option>Abusive chat behavior</option>
+              <option>Broken or malicious stream</option>
+            </select>
+            <label className="mt-3 block text-xs font-bold uppercase tracking-wider text-textMuted">Details (optional)</label>
+            <textarea value={reportDetails} onChange={(e) => setReportDetails(e.target.value)} rows={3} placeholder="Add context for moderators…" className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2 text-sm text-white outline-none" />
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => setReportOpen(false)} className={btn}>Cancel</button>
+              <button type="submit" disabled={reportBusy} className="rounded-xl bg-ember-gradient px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{reportBusy ? 'Submitting…' : 'Submit Report'}</button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

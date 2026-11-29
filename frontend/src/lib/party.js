@@ -1,6 +1,6 @@
 import { Peer } from 'peerjs';
 import { io } from 'socket.io-client';
-import { SOCKET_ORIGIN } from './config';
+import { API, SOCKET_ORIGIN } from './config';
 
 export function roomCredentials(roomId) {
   try { return JSON.parse(sessionStorage.getItem(`zf.room.${roomId}`) || '{}'); } catch { return {}; }
@@ -69,6 +69,29 @@ export async function createParty({ name, username = 'Host', nowPlaying }) {
     hostId,
     roomData,
   });
+
+  // Persist to shared backend DB so the separate Admin Panel can see and moderate this group.
+  try {
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+    await fetch(`${API}/groups`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        roomId,
+        name: roomData.name,
+        hostUsername: username,
+        mediaType: nowPlaying?.type || null,
+        tmdbId: nowPlaying?.tmdbId || null,
+        title: nowPlaying?.title || null,
+        provider: nowPlaying?.provider || null,
+      }),
+    });
+  } catch {
+    // Graceful fallback when running offline/serverless without a persistent backend
+  }
 
   return roomId;
 }

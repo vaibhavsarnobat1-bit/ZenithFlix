@@ -38,12 +38,14 @@ const DEFAULT_QUALITY = 'auto';
 
 /** Dub shortcuts map to embed hosts that request the language via URL param. */
 const DUB_SERVER = {
-  hi: ['hindi-vidsrc', 'hindi-superembed', 'hindi-filmku', 'hindi-smashystream', 'autoembed-hindi', 'autoembed-nitro', 'autoembed-multi', 'zxc-hindi', 'embed-su-hindi', 'moviebox-hindi'],
-  ta: ['autoembed-tamil', 'autoembed-multi', 'zxc-tamil'],
-  te: ['autoembed-telugu', 'autoembed-multi', 'zxc-telugu'],
+  // One entry per host: autoembed-hindi/autoembed-nitro were the same
+  // nxsha.space player, now folded into autoembed-multi.
+  hi: ['autoembed-multi', 'hindi-smashystream', 'zxc-hindi'],
+  ta: ['autoembed-multi', 'zxc-tamil'],
+  te: ['autoembed-multi', 'zxc-telugu'],
   ml: ['autoembed-multi'],
   kn: ['autoembed-multi'],
-  en: ['vidsrcpm', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'],
+  en: ['vidlink', 'vidsrcpm', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'],
 };
 const DUB_LANGS = [
   { code: 'hi', label: 'Hindi (हिन्दी)' },

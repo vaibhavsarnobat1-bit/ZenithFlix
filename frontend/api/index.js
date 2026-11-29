@@ -328,54 +328,11 @@ const PROVIDERS = [
       tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}',
     },
   }),
-  P('autoembed-hindi', '⚡ AutoEmbed · Hindi Dub (Official)', {
-    kind: 'embed',
-    blurb: 'AutoEmbed direct Hindi Dub server stream (?lang=hindi).',
-    quality: '1080p',
-    tier: 1,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}?lang=hindi&autoplay=true',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?lang=hindi&autoplay=true',
-    },
-  }),
-  P('autoembed-nitro', '⚡ Nitro · Multi-Lang HD', {
-    kind: 'embed',
-    blurb: 'AutoEmbed Nitro Multi-Language HD stream (OrVid).',
-    quality: '1080p',
-    tier: 1,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}?lang=hindi&autoplay=true&one_server=true&server=OrVid-[Multi-Lang]',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?lang=hindi&autoplay=true&one_server=true&server=OrVid-[Multi-Lang]',
-    },
-  }),
-  P('autoembed-tamil', '⚡ AutoEmbed · Tamil Dub', {
-    kind: 'embed',
-    blurb: 'AutoEmbed direct Tamil Dub server stream (?lang=tamil).',
-    quality: '1080p',
-    tier: 2,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}?lang=tamil&autoplay=true',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?lang=tamil&autoplay=true',
-    },
-  }),
-  P('autoembed-telugu', '⚡ AutoEmbed · Telugu Dub', {
-    kind: 'embed',
-    blurb: 'AutoEmbed direct Telugu Dub server stream (?lang=telugu).',
-    quality: '1080p',
-    tier: 2,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}?lang=telugu&autoplay=true',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?lang=telugu&autoplay=true',
-    },
-  }),
+  // `autoembed-hindi` and `autoembed-nitro` were this same nxsha.space player
+  // with different query strings: one host shown three times, and one outage
+  // took down all three. Collapsed into `autoembed-multi` above.
+  // `autoembed-tamil` / `autoembed-telugu`: same nxsha.space player with
+  // ?lang=…, folded into `autoembed-multi` below.
   P('zxc-hindi', '⚡ Server: Hindi Dub (Official)', {
     kind: 'embed',
     blurb: 'Dedicated Multi-Language server with direct Hindi Dub priority (?dubLang=hi, ta, te).',
@@ -412,6 +369,21 @@ const PROVIDERS = [
     patterns: {
       movie: 'https://zxcstream.cc/player/movie/{tmdbId}?dubLang=te',
       tv: 'https://zxcstream.cc/player/tv/{tmdbId}/{season}/{episode}?dubLang=te',
+    },
+  }),
+  // Was listed in the browser fallback and the Express registry but missing
+  // here, so on the hosted build (which overrides the fallback with this list)
+  // the id resolved to nothing and that Hindi server disappeared.
+  P('hindi-smashystream', '⚡ Hindi Hub 1 · Smashy Multi', {
+    kind: 'embed',
+    blurb: 'Aggregated dual-audio Hindi server with reliable multi-stream.',
+    quality: '1080p',
+    tier: 1,
+    subs: true,
+    sandboxOk: true,
+    patterns: {
+      movie: 'https://player.smashystream.com/playere.php?tmdb={tmdbId}&lang=hi',
+      tv: 'https://player.smashystream.com/playere.php?tmdb={tmdbId}&season={season}&episode={episode}&lang=hi',
     },
   }),
   P('vidlink', 'Server 1 · VidLink', {
@@ -500,7 +472,7 @@ const PROVIDERS = [
   }),
 ];
 
-const FALLBACK_ORDER = ['autoembed-multi', 'autoembed-hindi', 'autoembed-nitro', 'zxc-hindi', 'vidsrcpm', 'autoembed-tamil', 'autoembed-telugu', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'];
+const FALLBACK_ORDER = ['autoembed-multi', 'zxc-hindi', 'hindi-smashystream', 'vidsrcpm', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'];
 
 /* ──────────────────────────────────────────────────────────────
    Embed-host reachability — mirror of GET /api/proxy/health
@@ -510,13 +482,53 @@ const FALLBACK_ORDER = ['autoembed-multi', 'autoembed-hindi', 'autoembed-nitro',
 const HEALTH_TTL_MS = 10 * 60 * 1000;
 let healthCache = null;
 
+const PROBE_SAMPLE = { tmdbId: 550, season: 1, episode: 1 };
+
+/** Fill in a template before fetching it — a literal `{tmdbId}` path 404s everywhere. */
+function probeUrl(pattern) {
+  return String(pattern)
+    .replace(/\{tmdbId\}/g, String(PROBE_SAMPLE.tmdbId))
+    .replace(/\{season\}/g, String(PROBE_SAMPLE.season))
+    .replace(/\{episode\}/g, String(PROBE_SAMPLE.episode));
+}
+
 function probe(provider) {
-  const url = provider.patterns?.movie;
-  if (!url) return Promise.resolve({ id: provider.id, label: provider.label, ok: false, reason: 'No probe URL' });
+  const pattern = provider.patterns?.movie;
+  if (!pattern) return Promise.resolve({ id: provider.id, label: provider.label, ok: false, reason: 'No probe URL' });
+
+  // Two bugs lived here, and together they made every dead server look healthy:
+  // the template was fetched with its `{tmdbId}` placeholder still in the path
+  // (so every host answered 404), and `ok` was `status < 500` (so that 404
+  // counted as alive). The player trusts this verdict to skip known-dead hosts,
+  // so nothing was ever skipped. Probe the real URL and require a 2xx/3xx that
+  // does not forbid framing.
+  const url = probeUrl(pattern);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
-  return fetch(url, { method: 'HEAD', signal: controller.signal, redirect: 'follow' })
-    .then((res) => ({ id: provider.id, label: provider.label, ok: res.status < 500, status: res.status, reason: res.ok ? 'Reachable' : `Upstream answered ${res.status}` }))
+  return fetch(url, {
+    method: 'GET',
+    signal: controller.signal,
+    redirect: 'follow',
+    // A bare fetch is a bot to Cloudflare-fronted hosts: vidlink.pro answers 403
+    // to a request with no UA and 200 to the same URL with a browser UA, so
+    // omitting these headers marks live servers dead — the mirror of the bug above.
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      Accept: 'text/html,application/xhtml+xml,*/*',
+      'Accept-Language': 'en-US,en;q=0.9,hi;q=0.8',
+    },
+  })
+    .then((res) => {
+      const xfo = res.headers.get('x-frame-options') || '';
+      const ancestors = (res.headers.get('content-security-policy') || '').match(/frame-ancestors[^;]*/i)?.[0] || '';
+      const base = { id: provider.id, label: provider.label, status: res.status };
+      if (!res.ok) return { ...base, ok: false, reason: `Upstream answered ${res.status}` };
+      if (/deny|sameorigin/i.test(xfo)) return { ...base, ok: false, reason: `blocks embedding (${xfo})` };
+      if (ancestors && !/(\*|localhost)/i.test(ancestors)) {
+        return { ...base, ok: false, reason: 'blocks embedding (CSP frame-ancestors)' };
+      }
+      return { ...base, ok: true, reason: 'Reachable' };
+    })
     .catch(() => ({ id: provider.id, label: provider.label, ok: false, reason: 'Unreachable from this region' }))
     .finally(() => clearTimeout(timer));
 }

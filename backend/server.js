@@ -9,6 +9,10 @@ const setupSyncEngine = require('./socket/syncEngine');
 const proxyRoutes = require('./routes/proxy');
 const tmdbRoutes = require('./routes/tmdb');
 const authRoutes = require('./routes/auth');
+const adminRoutes = require('./routes/admin');
+const groupRoutes = require('./routes/groups');
+const jwt = require('jsonwebtoken');
+const { JWT_SECRET, ADMIN_ROLES } = require('./middleware/adminAuth');
 
 const production = process.env.NODE_ENV === 'production';
 function configuredOrigin(value) {
@@ -84,9 +88,26 @@ function publicHttps(value, originOnly = false) {
 }
 
 // Routes
+app.locals.io = io;
 app.use('/api/proxy', proxyRoutes);
 app.use('/api/tmdb', tmdbRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api', groupRoutes);
+
+io.on('connection', (socket) => {
+  socket.on('admin:subscribe', (token) => {
+    if (typeof token !== 'string' || !token) return;
+    try {
+      const payload = jwt.verify(token, JWT_SECRET);
+      if (ADMIN_ROLES.includes(payload.role)) {
+        socket.join('admins');
+      }
+    } catch {
+      // ignore invalid admin socket tokens
+    }
+  });
+});
 
 // Health exposes readiness flags only, never credentials or configured values.
 app.get('/api/health', (req, res) =>

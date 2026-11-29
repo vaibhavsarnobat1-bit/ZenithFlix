@@ -55,46 +55,19 @@ const PROVIDERS = [
     },
   }),
 
-  P('hindi-vidsrc', '⚡ Hindi Hub 1 · VidSrc Multi', {
-    kind: 'embed',
-    blurb: 'High-speed Hindi Dubbed & Multi-audio stream (vidsrc.vip / moviesapi).',
-    quality: '1080p',
-    tier: 1,
-    subs: true,
-    sandboxOk: false,
-    patterns: {
-      movie: 'https://vidsrc.vip/embed/movie/{tmdbId}?ds_lang=hi',
-      tv: 'https://vidsrc.vip/embed/tv/{tmdbId}/{season}/{episode}?ds_lang=hi',
-    },
-  }),
-
-  P('hindi-superembed', '⚡ Hindi Hub 2 · SuperEmbed Pro', {
-    kind: 'embed',
-    blurb: 'Fast Hindi & Dual audio streaming server (seapi / multi).',
-    quality: '1080p',
-    tier: 1,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://multiembed.mov/?video_id={tmdbId}&tmdb=1',
-      tv: 'https://multiembed.mov/?video_id={tmdbId}&tmdb=1&s={season}&e={episode}',
-    },
-  }),
-
-  P('hindi-filmku', '⚡ Hindi Hub 3 · MoviesAPI Dual', {
-    kind: 'embed',
-    blurb: 'Dedicated Hindi Dubbed audio priority stream.',
-    quality: '1080p',
-    tier: 1,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://moviesapi.club/movie/{tmdbId}',
-      tv: 'https://moviesapi.club/tv/{tmdbId}-{season}-{episode}',
-    },
-  }),
-
-  P('hindi-smashystream', '⚡ Hindi Hub 4 · Smashy Multi', {
+  // Probed from this machine on 2026-11-24 with `node backend/scripts/probe-providers.js`
+  // plus a curl sweep of every registry host. Three entries that used to head
+  // the Hindi Hub bar were removed because they could never play for anyone:
+  //   · vidsrc.vip      — no DNS record at all
+  //   · moviesapi.club  — no DNS record at all
+  //   · multiembed.mov  — 403 with `X-Frame-Options: SAMEORIGIN`, so it can never
+  //                       be framed; every mount was a black rectangle the
+  //                       watchdog then spent its whole budget walking away from
+  //   · embed.su        — resolves, refuses the connection
+  //   · movie-box.live  — no DNS record at all
+  // That is why "Hindi Hub" read as broken on every English and Hindi title: the
+  // first hosts the bar offered were dead. Re-probe before adding a host back.
+  P('hindi-smashystream', '⚡ Hindi Hub 1 · Smashy Multi', {
     kind: 'embed',
     blurb: 'Aggregated dual-audio Hindi server with reliable multi-stream.',
     quality: '1080p',
@@ -120,44 +93,16 @@ const PROVIDERS = [
     },
   }),
 
-  P('autoembed-hindi', '⚡ AutoEmbed · Hindi Dub (Official)', {
-    kind: 'embed',
-    blurb: 'AutoEmbed direct Hindi Dub server stream (?lang=hindi).',
-    quality: '1080p',
-    tier: 1,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}?lang=hindi&autoplay=true',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?lang=hindi&autoplay=true',
-    },
-  }),
+  // `autoembed-hindi` (…?lang=hindi) and `autoembed-nitro` (…?one_server=true
+  // &server=OrVid-[Multi-Lang]) were the same nxsha.space player with different
+  // query strings, so the Hindi bar listed one host three times: three identical
+  // frames, and when nxsha went down all three went down together. They are
+  // collapsed into the single `autoembed-multi` slot above — its in-player Audio
+  // menu already carries the Hindi/Nitro tracks.
 
-  P('autoembed-tamil', '⚡ AutoEmbed · Tamil Dub', {
-    kind: 'embed',
-    blurb: 'AutoEmbed direct Tamil Dub server stream (?lang=tamil).',
-    quality: '1080p',
-    tier: 2,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}?lang=tamil&autoplay=true',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?lang=tamil&autoplay=true',
-    },
-  }),
-
-  P('autoembed-telugu', '⚡ AutoEmbed · Telugu Dub', {
-    kind: 'embed',
-    blurb: 'AutoEmbed direct Telugu Dub server stream (?lang=telugu).',
-    quality: '1080p',
-    tier: 2,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}?lang=telugu&autoplay=true',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?lang=telugu&autoplay=true',
-    },
-  }),
+  // `autoembed-tamil` and `autoembed-telugu` were this same nxsha.space player
+  // with ?lang=tamil / ?lang=telugu, so they are folded into `autoembed-multi`
+  // too: one slot per host, and one outage costs one row instead of five.
 
   P('zxc-hindi', '⚡ Server: Hindi Dub (Official)', {
     kind: 'embed',
@@ -200,31 +145,6 @@ const PROVIDERS = [
       tv: 'https://zxcstream.cc/player/tv/{tmdbId}/{season}/{episode}?dubLang=te',
     },
   }),
-  P('embed-su-hindi', '🎬 Server: Hindi Dub · Embed.su', {
-    kind: 'embed',
-    blurb: 'Fast embed host with a subtitle/language menu; requests Hindi audio first (?dub_lang=hi).',
-    quality: 'up to 1080p',
-    tier: 2,
-    subs: true,
-    sandboxOk: false,
-    patterns: {
-      movie: 'https://embed.su/embed/movie/{tmdbId}?dub_lang=hi',
-      tv: 'https://embed.su/embed/tv/{tmdbId}/{season}/{episode}?dub_lang=hi',
-    },
-  }),
-  P('moviebox-hindi', '🎬 Server: Hindi Dub · MovieBox', {
-    kind: 'embed',
-    blurb: 'Lean multi-language player; requests Hindi audio first (?dub_lang=hi).',
-    quality: 'up to 1080p',
-    tier: 2,
-    subs: true,
-    sandboxOk: false,
-    patterns: {
-      movie: 'https://movie-box.live/embed/movie/{tmdbId}?dub_lang=hi',
-      tv: 'https://movie-box.live/embed/tv/{tmdbId}/{season}/{episode}?dub_lang=hi',
-    },
-  }),
-
   // Line-up below was widened from the curated `tmdb-embed-providers` package
   // (npm/GitHub) and every host was then probed from this machine on 2026-10-23
   // with `node backend/scripts/probe-providers.js` and driven in a real browser.
@@ -380,7 +300,7 @@ const byId = (id) => PROVIDERS.find((p) => p.id === id);
  * Cage-tolerant hosts lead: with the pop-up guard on, a host that sulks inside
  * a sandbox wastes the whole startup budget before the watchdog moves on.
  */
-const FALLBACK_ORDER = ['autoembed-multi', 'autoembed-hindi', 'zxc-hindi', 'vidsrcpm', 'autoembed-tamil', 'autoembed-telugu', 'videasy', 'autoembed', 'vidlink', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'];
+const FALLBACK_ORDER = ['autoembed-multi', 'zxc-hindi', 'hindi-smashystream', 'vidsrcpm', 'videasy', 'autoembed', 'vidlink', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'];
 
 /** Embed servers only — used for host allowlisting and reachability probes. */
 const EMBED_IDS = PROVIDERS.filter((p) => p.kind === 'embed').map((p) => p.id);

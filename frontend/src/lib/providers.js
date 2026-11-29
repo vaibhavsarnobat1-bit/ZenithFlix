@@ -31,23 +31,12 @@ const FALLBACK = [
     blurb: 'Direct HLS Engine with live multi-audio track switching (EN, DE, IT, FR, ES) and adaptive levels.',
     patterns: { movie: 'https://storage.googleapis.com/shaka-demo-assets/angel-one-hls/hls.m3u8', tv: 'https://storage.googleapis.com/shaka-demo-assets/angel-one-hls/hls.m3u8' },
   },
+  // vidsrc.vip, moviesapi.club and movie-box.live have no DNS record, embed.su
+  // refuses the connection, and multiembed.mov answers `X-Frame-Options:
+  // SAMEORIGIN` (never framable). They headed this bar and could never play, so
+  // they are gone — see the note in backend/lib/providers.js.
   {
-    id: 'hindi-vidsrc', label: '⚡ Hindi Hub 1 · VidSrc Multi', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: false,
-    blurb: 'High-speed Hindi Dubbed & Multi-audio stream (vidsrc.vip / moviesapi).',
-    patterns: { movie: 'https://vidsrc.vip/embed/movie/{tmdbId}?ds_lang=hi', tv: 'https://vidsrc.vip/embed/tv/{tmdbId}/{season}/{episode}?ds_lang=hi' },
-  },
-  {
-    id: 'hindi-superembed', label: '⚡ Hindi Hub 2 · SuperEmbed Pro', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
-    blurb: 'Fast Hindi & Dual audio streaming server (seapi / multi).',
-    patterns: { movie: 'https://multiembed.mov/?video_id={tmdbId}&tmdb=1', tv: 'https://multiembed.mov/?video_id={tmdbId}&tmdb=1&s={season}&e={episode}' },
-  },
-  {
-    id: 'hindi-filmku', label: '⚡ Hindi Hub 3 · MoviesAPI Dual', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
-    blurb: 'Dedicated Hindi Dubbed audio priority stream.',
-    patterns: { movie: 'https://moviesapi.club/movie/{tmdbId}', tv: 'https://moviesapi.club/tv/{tmdbId}-{season}-{episode}' },
-  },
-  {
-    id: 'hindi-smashystream', label: '⚡ Hindi Hub 4 · Smashy Multi', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
+    id: 'hindi-smashystream', label: '⚡ Hindi Hub 1 · Smashy Multi', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
     blurb: 'Aggregated dual-audio Hindi server with reliable multi-stream.',
     patterns: { movie: 'https://player.smashystream.com/playere.php?tmdb={tmdbId}&lang=hi', tv: 'https://player.smashystream.com/playere.php?tmdb={tmdbId}&season={season}&episode={episode}&lang=hi' },
   },
@@ -56,26 +45,13 @@ const FALLBACK = [
     blurb: 'AutoEmbed Multi-Language player with in-player Audio menu (Hindi, Tamil, Telugu, Malayalam, Kannada), Nitro server & 1080p quality selector.',
     patterns: { movie: 'https://nxsha.space/embed/movie/{tmdbId}', tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}' },
   },
-  {
-    id: 'autoembed-hindi', label: '⚡ AutoEmbed · Hindi Dub (Official)', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
-    blurb: 'AutoEmbed direct Hindi Dub server stream (?lang=hindi).',
-    patterns: { movie: 'https://nxsha.space/embed/movie/{tmdbId}?lang=hindi&autoplay=true', tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?lang=hindi&autoplay=true' },
-  },
-  {
-    id: 'autoembed-nitro', label: '⚡ Nitro · Multi-Lang HD', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
-    blurb: 'AutoEmbed Nitro Multi-Language HD stream (OrVid).',
-    patterns: { movie: 'https://nxsha.space/embed/movie/{tmdbId}?lang=hindi&autoplay=true&one_server=true&server=OrVid-[Multi-Lang]', tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?lang=hindi&autoplay=true&one_server=true&server=OrVid-[Multi-Lang]' },
-  },
-  {
-    id: 'autoembed-tamil', label: '⚡ AutoEmbed · Tamil Dub', kind: 'embed', quality: '1080p', tier: 2, subs: true, sandboxOk: true,
-    blurb: 'AutoEmbed direct Tamil Dub server stream (?lang=tamil).',
-    patterns: { movie: 'https://nxsha.space/embed/movie/{tmdbId}?lang=tamil&autoplay=true', tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?lang=tamil&autoplay=true' },
-  },
-  {
-    id: 'autoembed-telugu', label: '⚡ AutoEmbed · Telugu Dub', kind: 'embed', quality: '1080p', tier: 2, subs: true, sandboxOk: true,
-    blurb: 'AutoEmbed direct Telugu Dub server stream (?lang=telugu).',
-    patterns: { movie: 'https://nxsha.space/embed/movie/{tmdbId}?lang=telugu&autoplay=true', tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?lang=telugu&autoplay=true' },
-  },
+  // The old `autoembed-hindi` (?lang=hindi) and `autoembed-nitro`
+  // (?one_server=true&server=OrVid-[Multi-Lang]) ids pointed at this same
+  // nxsha.space player, so the bar showed one host three times and a single
+  // outage killed all three. They are collapsed into `autoembed-multi`, whose
+  // in-player Audio menu carries the Hindi/Nitro tracks.
+  // `autoembed-tamil` / `autoembed-telugu` were the same nxsha.space player with
+  // ?lang=… — folded into `autoembed-multi` so each host holds one slot.
   {
     id: 'zxc-hindi', label: '⚡ Hindi Dub', kind: 'embed', quality: '1080p', tier: 2, subs: true,
     blurb: 'Multi-Language server with direct Hindi Dub priority (?dubLang=hi).',
@@ -90,22 +66,6 @@ const FALLBACK = [
     id: 'zxc-telugu', label: '⚡ Telugu Dub', kind: 'embed', quality: '1080p', tier: 2, subs: true,
     blurb: 'Telugu Dub priority stream (?dubLang=te).',
     patterns: { movie: 'https://zxcstream.cc/player/movie/{tmdbId}?dubLang=te', tv: 'https://zxcstream.cc/player/tv/{tmdbId}/{season}/{episode}?dubLang=te' },
-  },
-  {
-    id: 'embed-su-hindi', label: '🎬 Hindi Dub · Embed.su', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'Fast embed host with a subtitle/language menu; requests Hindi audio first (?dub_lang=hi).',
-    patterns: {
-      movie: 'https://embed.su/embed/movie/{tmdbId}?dub_lang=hi',
-      tv: 'https://embed.su/embed/tv/{tmdbId}/{season}/{episode}?dub_lang=hi',
-    },
-  },
-  {
-    id: 'moviebox-hindi', label: '🎬 Hindi Dub · MovieBox', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'Lean multi-language player; requests Hindi audio first (?dub_lang=hi).',
-    patterns: {
-      movie: 'https://movie-box.live/embed/movie/{tmdbId}?dub_lang=hi',
-      tv: 'https://movie-box.live/embed/tv/{tmdbId}/{season}/{episode}?dub_lang=hi',
-    },
   },
   {
     id: 'vidlink', label: 'Server 1 · VidLink', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
@@ -160,7 +120,7 @@ const FALLBACK = [
   },
 ].map(unsupportedAudio);
 
-const FALLBACK_ORDER = ['hindi-vidsrc', 'hindi-superembed', 'hindi-filmku', 'hindi-smashystream', 'autoembed-multi', 'autoembed-hindi', 'autoembed-nitro', 'zxc-hindi', 'vidsrcpm', 'autoembed-tamil', 'autoembed-telugu', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc', 'embed-su-hindi', 'moviebox-hindi'];
+const FALLBACK_ORDER = ['autoembed-multi', 'hindi-smashystream', 'zxc-hindi', 'vidsrcpm', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'];
 
 // Only hosts that literally refuse to run if sandboxed (2Embed ships an overlay)
 const CAGE_SNIFFERS = ['2embed', '2embedskin'];
