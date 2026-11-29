@@ -1,8 +1,11 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const https = require('https');
+const http = require('http');
 const prisma = require('../lib/prisma');
 const tmdb = require('../lib/tmdb');
+const { PROVIDERS } = require('../lib/providers');
 const {
   JWT_SECRET,
   ADMIN_ROLES,
@@ -565,6 +568,103 @@ router.post('/settings/cache/clear', requireRole('SUPER_ADMIN'), async (req, res
     changes: { clearedEntries: cleared },
   });
   res.json({ ok: true, clearedEntries: cleared });
+});
+
+/* ── Server Health Check ─────────────────────────────────────────── */
+// Dubbing languages supported per provider (derived from patterns)
+const DUBBING_MAP = {
+  'autoembed-multi':    ['Hindi', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
+  'hindi-smashystream': ['Hindi'],
+  'zxc-hindi':          ['Hindi'],
+  'zxc-tamil':          ['Tamil'],
+  'zxc-telugu':         ['Telugu'],
+  'hls-direct':         ['EN', 'DE', 'IT', 'FR', 'ES'],
+  'vidlink': [], 'vidsrcpm': [], '2embed': [], '2embedskin': [],
+  'autoembed': [], 'smashy': [], 'vidfast': [], 'videasy': [], 'vidfastvc': [], 'trailer': [],
+};
+
+// Known issues / warnings per provider
+const KNOWN_ISSUES_MAP = {
+  'vidfast':    'Flaky upstream API — errors ~30% of requests. Only 4K source.',
+  'vidfastvc':  'Mirror of VidFast — same flakiness. Use as fallback.',
+  '2embed':     'Sandbox detection: iframe runs uncaged (no pop-up guard).',
+  '2embedskin': 'Sandbox detection: iframe runs uncaged.',
+  'vidlink':    'Sandbox detection: iframe runs uncaged.',
+  'zxc-hindi':  'Sandbox detection: iframe runs uncaged. No audio-track API.',
+  'zxc-tamil':  'Sandbox detection: iframe runs uncaged.',
+  'zxc-telugu': 'Sandbox detection: iframe runs uncaged.',
+  'hls-direct': 'Demo stream only — not real movie content. For HLS engine testing.',
+  'trailer':    'Availability depends on YouTube uploader. May be geo-restricted.',
+};
+
+/** HEAD-ping a URL with a 6-second timeout. Returns { ok, latencyMs, statusCode, error } */
+function pingHost(urlStr) {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    let parsed;
+    try { parsed = new URL(urlStr); } catch { return resolve({ ok: false, latencyMs: 0, statusCode: null, error: 'Invalid URL' }); }
+    const mod = parsed.protocol === 'https:' ? require('https') : require('http');
+    const req = mod.request(
+      { hostname: parsed.hostname, port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
+        path: parsed.pathname + parsed.search, method: 'HEAD',
+        headers: { 'User-Agent': 'ZenithFlix-Admin-HealthCheck/1.0' }, timeout: 6000 },
+      (res2) => {
+        req.destroy();
+        const latencyMs = Date.now() - start;
+        resolve({ ok: res2.statusCode < 500, latencyMs, statusCode: res2.statusCode, error: null });
+      }
+    );
+    req.on('timeout', () => { req.destroy(); resolve({ ok: false, latencyMs: 6000, statusCode: null, error: 'Timeout' }); });
+    req.on('error', (e) => resolve({ ok: false, latencyMs: Date.now() - start, statusCode: null, error: e.message }));
+    req.end();
+  });
+}
+
+router.get('/servers/health', requireAdmin, async (req, res) => {
+  const pingCache = new Map();
+
+  const results = await Promise.all(
+    PROVIDERS.map(async (p) => {
+      const dubbing = DUBBING_MAP[p.id] || [];
+      const knownIssue = KNOWN_ISSUES_MAP[p.id] || null;
+
+      if (p.kind === 'trailer') {
+        return { id: p.id, label: p.label, kind: p.kind, quality: p.quality || null,
+                 sandboxOk: true, dubbing, knownIssue, status: 'info',
+                 latencyMs: null, statusCode: null, pingError: 'Trailer — YouTube embed, no host to ping' };
+      }
+
+      const urlTemplate = p.patterns?.movie;
+      if (!urlTemplate) {
+        return { id: p.id, label: p.label, kind: p.kind, quality: p.quality, sandboxOk: p.sandboxOk !== false,
+                 dubbing, knownIssue, status: 'unknown', latencyMs: null, statusCode: null, pingError: 'No URL pattern' };
+      }
+
+      const url = urlTemplate.replace('{tmdbId}', '550').replace('{season}', '1').replace('{episode}', '1');
+      let parsed; try { parsed = new URL(url); } catch { parsed = null; }
+      const key = parsed?.hostname || url;
+      if (!pingCache.has(key)) pingCache.set(key, pingHost(url));
+      const ping = await pingCache.get(key);
+
+      return {
+        id: p.id, label: p.label, kind: p.kind, quality: p.quality || null,
+        sandboxOk: p.sandboxOk !== false, dubbing, knownIssue,
+        status: ping.ok ? 'up' : 'down',
+        latencyMs: ping.latencyMs, statusCode: ping.statusCode, pingError: ping.error,
+      };
+    })
+  );
+
+  res.json({
+    summary: {
+      total: results.length,
+      up: results.filter(r => r.status === 'up').length,
+      down: results.filter(r => r.status === 'down').length,
+      info: results.filter(r => r.status === 'info').length,
+      checkedAt: new Date().toISOString(),
+    },
+    servers: results,
+  });
 });
 
 module.exports = router;

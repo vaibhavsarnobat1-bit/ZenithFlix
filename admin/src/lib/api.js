@@ -74,6 +74,7 @@ export const adminApi = {
   auditLogs: (params) => http.get('/audit-logs', { params }).then((r) => r.data),
   settings: () => http.get('/settings').then((r) => r.data),
   clearCache: () => http.post('/settings/cache/clear').then((r) => r.data),
+  serverHealth: () => http.get('/servers/health', { timeout: 30000 }).then((r) => r.data),
 };
 
 export default http;
