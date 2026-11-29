@@ -21,6 +21,8 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [socketTick, setSocketTick] = useState(0);
   const [socketConnected, setSocketConnected] = useState(false);
+  const [openReportsCount, setOpenReportsCount] = useState(0);
+  const [reportAlert, setReportAlert] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(() =>
     typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true)
@@ -67,6 +69,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!admin) return;
+    adminApi
+      .dashboard()
+      .then((res) => setOpenReportsCount(res?.counts?.reports?.open || 0))
+      .catch(() => {});
+  }, [admin, socketTick]);
+
+  useEffect(() => {
     const token = getToken();
     if (!admin || !token || !API_ORIGIN) return undefined;
     const sock = io(API_ORIGIN, { transports: ['websocket', 'polling'] });
@@ -75,8 +85,11 @@ export default function App() {
       sock.emit('admin:subscribe', token);
     });
     sock.on('disconnect', () => setSocketConnected(false));
-    sock.on('admin:activity', () => {
+    sock.on('admin:activity', (payload) => {
       setSocketTick((t) => t + 1);
+      if (payload?.type === 'REPORT_CREATED') {
+        setReportAlert(payload);
+      }
     });
     sock.on('site:state', () => {
       setSocketTick((t) => t + 1);
@@ -124,7 +137,7 @@ export default function App() {
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, show: true },
     { to: '/users', label: 'Users', icon: UsersIcon, show: hasPerm(admin, 'users:view') },
     { to: '/groups', label: 'Groups', icon: Tv, show: hasPerm(admin, 'groups:view') },
-    { to: '/reports', label: 'Reports', icon: Flag, show: hasPerm(admin, 'reports:view') },
+    { to: '/reports', label: 'Reports', icon: Flag, show: hasPerm(admin, 'reports:view'), badge: openReportsCount },
     { to: '/audit-logs', label: 'Audit Logs', icon: Activity, show: hasPerm(admin, 'audit:view') },
     { to: '/settings', label: 'Settings & Control', icon: SettingsIcon, show: hasPerm(admin, 'settings:manage') },
   ].filter((item) => item.show);
@@ -172,7 +185,12 @@ export default function App() {
             }
           >
             <item.icon className="h-4 w-4 shrink-0" />
-            <span className="truncate">{item.label}</span>
+            <span className="flex-1 truncate">{item.label}</span>
+            {item.badge > 0 && (
+              <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-black text-white">
+                {item.badge}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -275,6 +293,28 @@ export default function App() {
           </header>
 
           <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+            {reportAlert && (
+              <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-red-500/40 bg-red-500/15 px-4 py-3 text-xs text-red-100 shadow-lg">
+                <div className="flex items-center gap-2.5">
+                  <Flag className="h-4 w-4 shrink-0 animate-bounce text-red-400" />
+                  <span>
+                    <strong>New Issue Report Received!</strong> ({reportAlert.targetType}: {reportAlert.targetId})
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <NavLink
+                    to="/reports"
+                    onClick={() => setReportAlert(null)}
+                    className="rounded-xl bg-red-500 px-3 py-1 font-bold text-white hover:bg-red-600"
+                  >
+                    View Report
+                  </NavLink>
+                  <button onClick={() => setReportAlert(null)} className="text-red-300 hover:text-white">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
             <Routes>
               <Route path="/" element={<Dashboard socketTick={socketTick} />} />
               <Route path="/users" element={<Users admin={admin} socketTick={socketTick} />} />

@@ -7,6 +7,7 @@ import TopNav from './components/TopNav';
 import ErrorBoundary from './components/ErrorBoundary';
 import IntroSplash from './components/IntroSplash';
 import MaintenanceScreen from './components/MaintenanceScreen';
+import GlobalReportButton from './components/GlobalReportButton';
 import { ToastHost } from './components/ui';
 import { PrefsProvider } from './context/Prefs';
 import { API, SOCKET_ORIGIN } from './lib/config';
@@ -171,6 +172,7 @@ function Shell() {
         </AnimatePresence>
       </Suspense>
       <ToastHost />
+      <GlobalReportButton />
     </div>
   );
 }
