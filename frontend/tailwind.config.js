@@ -4,24 +4,24 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Black & White luxury cinema palette
-        background: '#000000',
-        surface: '#0a0a0a',
-        surfaceHigh: '#121212',
-        surfaceLift: '#1c1c1c',
-        hairline: '#282828',
+        // Clean dark cinema palette with high contrast
+        background: '#07070b',
+        surface: '#0f0f15',
+        surfaceHigh: '#161622',
+        surfaceLift: '#1e1e2d',
+        hairline: '#282837',
 
-        primary: '#ffffff',
-        primaryLight: '#f4f4f5',
-        primaryDeep: '#d4d4d8',
-        secondary: '#a1a1aa',
-        accent: '#e4e4e7',
+        primary: '#3b82f6',
+        primaryLight: '#60a5fa',
+        primaryDeep: '#1d4ed8',
+        secondary: '#64748b',
+        accent: '#38bdf8',
         gold: '#f5b13d',
-        lime: '#7cf03d',
+        lime: '#22c55e',
 
         textMain: '#ffffff',
-        textSub: '#a1a1aa',
-        textMuted: '#71717a',
+        textSub: '#94a3b8',
+        textMuted: '#64748b',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
@@ -36,12 +36,12 @@ export default {
         '2xs': ['0.6875rem', { lineHeight: '0.875rem' }],
       },
       backgroundImage: {
-        'ember-gradient': 'linear-gradient(135deg, #ffffff 0%, #a1a1aa 50%, #27272a 100%)',
-        'ink-fade': 'linear-gradient(to top, #000000 0%, rgba(0,0,0,0.85) 35%, transparent 100%)',
-        'left-fade': 'linear-gradient(to right, #000000 0%, transparent 12%)',
-        'scrim-x': 'linear-gradient(90deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.6) 32%, transparent 62%)',
+        'ember-gradient': 'linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%)',
+        'ink-fade': 'linear-gradient(to top, #07070b 0%, rgba(7,7,11,0.85) 35%, transparent 100%)',
+        'left-fade': 'linear-gradient(to right, #07070b 0%, transparent 12%)',
+        'scrim-x': 'linear-gradient(90deg, rgba(7,7,11,0.95) 0%, rgba(7,7,11,0.6) 32%, transparent 62%)',
         'scrim-both':
-          'linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.2) 28%, rgba(0,0,0,0.4) 62%, #000000 100%)',
+          'linear-gradient(180deg, rgba(7,7,11,0.9) 0%, rgba(7,7,11,0.2) 28%, rgba(7,7,11,0.4) 62%, #07070b 100%)',
       },
       transitionTimingFunction: {
         cinema: 'cubic-bezier(0.16, 1, 0.3, 1)',
