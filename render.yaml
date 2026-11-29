@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: zenithflix-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npx prisma generate && npx prisma db push
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:./dev.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://zenithflix-stream.vercel.app,https://zenithflix-admin.vercel.app
+      - key: TMDB_API_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_USERNAME
+        value: superadmin
+      - key: ADMIN_PASSWORD
+        sync: false

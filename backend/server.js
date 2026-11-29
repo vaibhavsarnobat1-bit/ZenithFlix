@@ -143,6 +143,24 @@ setupSyncEngine(io);
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
   console.log(`[ZenithFlix] Server running on port ${PORT}`);
+  // Optional auto-seed for ephemeral free-tier hosts when ADMIN_EMAIL + ADMIN_PASSWORD env vars are configured.
+  if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.length >= 8) {
+    const bcrypt = require('bcryptjs');
+    const prisma = require('./lib/prisma');
+    const email = process.env.ADMIN_EMAIL.trim().toLowerCase();
+    const username = process.env.ADMIN_USERNAME?.trim() || 'superadmin';
+    bcrypt
+      .hash(process.env.ADMIN_PASSWORD, 10)
+      .then((password) =>
+        prisma.user.upsert({
+          where: { email },
+          update: { role: 'SUPER_ADMIN', status: 'ACTIVE', password },
+          create: { email, username, password, role: 'SUPER_ADMIN', status: 'ACTIVE' },
+        })
+      )
+      .then(() => console.log(`[seed-admin] Ensured SUPER_ADMIN ${email}`))
+      .catch((err) => console.warn('[seed-admin] Failed:', err.message));
+  }
   // Warm the home catalogue in the background — first paint stays fast.
   if (process.env.TMDB_API_KEY) {
     setTimeout(() => {
