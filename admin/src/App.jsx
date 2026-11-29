@@ -275,23 +275,32 @@ export default function App() {
           <SidebarContent />
         </aside>
 
-        {/* Mobile Drawer */}
+        {/* Mobile Drawer (Clean, Solid Black Background, High Contrast, No Overlap) */}
         {mobileOpen && (
           <div className="fixed inset-0 z-50 flex md:hidden">
-            <div className="admin-glass w-72 border-r border-white/[0.08] bg-[#0c0c14]/95">
-              <div className="flex justify-end p-2">
-                <button onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-textMuted hover:text-white">
-                  <X className="h-5 w-5" />
+            <div className="relative flex h-full w-[85%] max-w-[320px] flex-col border-r border-white/10 bg-[#0a0a0f] shadow-2xl">
+              <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
+                <span className="text-xs font-bold text-textMuted uppercase tracking-wider">Navigation Menu</span>
+                <button
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl border border-white/10 bg-white/[0.05] p-2 text-white hover:bg-white/10"
+                >
+                  <X className="h-4 w-4" />
                 </button>
               </div>
-              <SidebarContent />
+              <div className="flex-1 overflow-y-auto no-scrollbar">
+                <SidebarContent />
+              </div>
             </div>
-            <div className="flex-1 bg-black/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+            <div
+              className="flex-1 bg-black/80 backdrop-blur-md transition-opacity"
+              onClick={() => setMobileOpen(false)}
+            />
           </div>
         )}
 
         {/* Main Content */}
-        <div className="relative z-10 flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
           {/* Mobile Top Header */}
           <header className="admin-glass sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.07] px-4 py-3 md:hidden">
             <div className="flex items-center gap-2.5">
@@ -350,15 +359,15 @@ export default function App() {
           </main>
 
           {/* Mobile Bottom Nav */}
-          <nav className="admin-glass fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-white/[0.08] bg-[#0a0a11]/95 px-2 py-1.5 md:hidden">
+          <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-white/10 bg-[#07070b]/95 backdrop-blur-xl px-2 py-2 md:hidden">
             {navItems.slice(0, 5).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[10px] font-semibold transition-colors ${
-                    isActive ? 'text-primaryLight' : 'text-textMuted'
+                  `flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-bold transition-all ${
+                    isActive ? 'bg-primary/20 text-white border border-primary/30 shadow-sm' : 'text-textMuted hover:text-white'
                   }`
                 }
               >
