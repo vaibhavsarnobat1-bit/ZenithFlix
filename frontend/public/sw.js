@@ -103,9 +103,10 @@ const AD_TLDS = new Set([
   'top', 'cfd', 'qpon', 'sbs', 'click', 'loan', 'buzz', 'monster',
   'rest', 'bar', 'cam', 'bid', 'work', 'date', 'faith', 'racing',
   'review', 'trade', 'webcam', 'win', 'hair', 'skint', 'beauty',
+  'icu', 'cyou', 'xyz', 'gq', 'cf', 'tk', 'ml', 'ga',
 ]);
 
-const AD_KEYWORDS = ['popunder', 'popads', 'clickunder', 'adsterra', 'propeller', 'exoclick', 'adserver'];
+const AD_KEYWORDS = ['popunder', 'popads', 'clickunder', 'adsterra', 'propeller', 'exoclick', 'adserver', 'pulsevideo', 'yourbestplace', 'aaads', 'bestplace'];
 
 const isAdUrl = (urlStr) => {
   try {

@@ -58,6 +58,50 @@ function Page({ children, className = '', scope }) {
   );
 }
 
+/**
+ * Global popup / ad-redirect shield.
+ *
+ * Several embed servers fire window.open() or location.href redirect right after
+ * the page loads. This interceptor runs once at startup, overrides window.open
+ * globally, and blocks any call whose URL is on our ad list.  The cage iframe
+ * sandbox (allow-scripts without allow-popups) already kills popups from inside
+ * the frame; this guard adds a second layer for edge-cases where the sandbox is
+ * not applied (sandboxOk === false hosts, or when cageOff is set by some race).
+ */
+const AD_BLOCK_HOSTS = new Set([
+  'yourbestplace.top', 'pulsevideo.net', 'pulsevideo.cc', 'pulsevideo.tv',
+  'doubleclick.net', 'googlesyndication.com', 'adsterra.com', 'exoclick.com',
+  'propellerads.com', 'popcash.net', 'popads.net', 'monetag.com', 'ad-maven.com',
+  'onclickbright.com', 'onclickalgo.com', 'adsrvr.org', 'trafficfactory.biz',
+  'trafficjunky.com', 'galaksion.com', 'yllix.com', 'bidvertiser.com',
+]);
+const AD_BLOCK_TLDS = new Set(['top','cfd','qpon','sbs','loan','buzz','bar','cam','bid','faith','racing','review','trade','win','icu','cyou']);
+
+function isAdUrl(urlStr) {
+  try {
+    const u = new URL(urlStr, window.location.href);
+    const host = u.hostname.toLowerCase();
+    if (AD_BLOCK_HOSTS.has(host)) return true;
+    for (const d of AD_BLOCK_HOSTS) if (host.endsWith('.' + d)) return true;
+    const tld = host.split('.').pop();
+    if (tld && AD_BLOCK_TLDS.has(tld)) return true;
+    if (['popunder','popads','clickunder','yourbestplace','pulsevideo'].some((kw) => urlStr.toLowerCase().includes(kw))) return true;
+    return false;
+  } catch { return false; }
+}
+
+// Override window.open once at startup — catches frame-initiated popups
+(function installPopupShield() {
+  const _open = window.open.bind(window);
+  window.open = function(url, ...rest) {
+    if (url && isAdUrl(String(url))) {
+      console.warn('[ZenithFlix Ad-Shield] Blocked popup:', url);
+      return null;
+    }
+    return _open(url, ...rest);
+  };
+})();
+
 /** Ambient 3D aurora — slow-depth orbs floating behind every screen. */
 function Aurora() {
   return (
