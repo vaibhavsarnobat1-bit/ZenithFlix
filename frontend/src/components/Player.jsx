@@ -252,10 +252,11 @@ export default function Player({
    */
   const [cageOff, setCageOff] = useState(false);
   // Only servers that do not detect the sandbox get framed like this; a host
-  // that sulks inside one costs the whole startup budget before the watchdog
-  // notices, which reads to the viewer as "the servers are slow".
+  // When Block Pop-ups is ON (default), always enforce the CAGE sandbox so
+  // third-party iframes can never open external ad tabs (e.g. yourbestplace.top)
+  // in either browser or installed PWA app.
   const sniffsCage = findProvider(server)?.sandboxOk === false;
-  const cage = blockPopups && !sniffsCage && source.kind === 'embed' && !cageOff;
+  const cage = blockPopups && source.kind === 'embed' && !cageOff;
 
   /**
    * Anchor the scroll guard on the whole player block — not just the frame — so

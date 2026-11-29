@@ -1,10 +1,11 @@
 /**
- * ZenithFlix Service Worker — Ad-Shield VPN Network Filter
+ * ZenithFlix Service Worker — Ad-Shield Network Filter
  * Intercepts & blocks requests to known ad, popup, betting, and tracking networks
- * across all browsers without requiring any user extension.
+ * across all browsers and installed PWA apps without requiring any extension.
  */
 
 const AD_DOMAINS = [
+  'yourbestplace.top',
   'doubleclick.net',
   'googlesyndication.com',
   'googleadservices.com',
@@ -50,7 +51,6 @@ const AD_DOMAINS = [
   'popcash.net',
   'popads.net',
   'propellerads.com',
-  'traffic.js',
   'adf.ly',
   'linkvertise.com',
   'go2ads.link',
@@ -89,32 +89,51 @@ const AD_DOMAINS = [
   'dafabet.com',
   '1win.pro',
   '1win.com',
-  'pin-up.bet'
+  'pin-up.bet',
+  'histats.com',
+  'mc.yandex.ru',
+  'cloudflareinsights.com',
+  'scorecardresearch.com',
+  'statcounter.com',
+  'googletagmanager.com',
+  'google-analytics.com',
 ];
 
-const isAdDomain = (url) => {
+const AD_TLDS = new Set([
+  'top', 'cfd', 'qpon', 'sbs', 'click', 'loan', 'buzz', 'monster',
+  'rest', 'bar', 'cam', 'bid', 'work', 'date', 'faith', 'racing',
+  'review', 'trade', 'webcam', 'win', 'hair', 'skint', 'beauty',
+]);
+
+const AD_KEYWORDS = ['popunder', 'popads', 'clickunder', 'adsterra', 'propeller', 'exoclick', 'adserver'];
+
+const isAdUrl = (urlStr) => {
   try {
-    const host = new URL(url).hostname.toLowerCase();
-    return AD_DOMAINS.some((d) => host === d || host.endsWith('.' + d));
+    const u = new URL(urlStr);
+    const host = u.hostname.toLowerCase();
+    if (AD_DOMAINS.some((d) => host === d || host.endsWith('.' + d))) return true;
+    const tld = host.split('.').pop();
+    if (tld && AD_TLDS.has(tld)) return true;
+    const lower = urlStr.toLowerCase();
+    if (AD_KEYWORDS.some((kw) => lower.includes(kw))) return true;
+    return false;
   } catch {
     return false;
   }
 };
 
-self.addEventListener('install', (e) => {
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(clients.claim());
+  e.waitUntil(self.clients.claim());
 });
 
 self.addEventListener('fetch', (e) => {
-  if (isAdDomain(e.request.url)) {
-    // Return empty 200 response — silently drops the ad request
+  if (isAdUrl(e.request.url)) {
     e.respondWith(new Response('', { status: 200 }));
     return;
   }
-  // Everything else: normal network
   e.respondWith(fetch(e.request));
 });
