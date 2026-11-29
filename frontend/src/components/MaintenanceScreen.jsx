@@ -38,7 +38,7 @@ export default function MaintenanceScreen({ maintenance, onExpired }) {
   const time = remainingMs !== null ? formatCountdown(remainingMs) : null;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex min-h-screen items-center justify-center overflow-y-auto bg-[#07070b] p-5 text-white">
+    <div className="fixed inset-0 z-[150] flex min-h-screen items-center justify-center overflow-y-auto bg-[#07070b] p-5 text-white">
       {/* Ambient glow */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-primary/20 blur-[130px]" />

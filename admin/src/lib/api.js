@@ -80,6 +80,7 @@ export const adminApi = {
   siteState: () => http.get('/site-state').then((r) => r.data),
   setMaintenance: (payload) => http.patch('/site-state/maintenance', payload).then((r) => r.data),
   setSiteConfig: (payload) => http.patch('/site-state/config', payload).then((r) => r.data),
+  pushUpdate: () => http.post('/site-state/push-update').then((r) => r.data),
   toggleServer: (id, enabled) => http.patch(`/servers/${id}/toggle`, { enabled }).then((r) => r.data),
   deleteGroup: (id) => http.delete(`/groups/${id}`).then((r) => r.data),
   announceGroup: (id, message) => http.post(`/groups/${id}/announce`, { message }).then((r) => r.data),

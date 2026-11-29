@@ -715,6 +715,19 @@ router.patch('/site-state/config', requireAdmin, requireRole('SUPER_ADMIN'), asy
   res.json({ ok: true, ...snapshot });
 });
 
+router.post('/site-state/push-update', requireAdmin, requireRole('SUPER_ADMIN'), async (req, res) => {
+  const version = siteState.bumpAppVersion();
+  const snapshot = emitSiteState(req);
+  req.app.locals.io?.emit('site:update', { version, at: new Date().toISOString() });
+  await recordAudit(req.admin, {
+    action: 'APP_UPDATE_PUSHED',
+    targetType: 'SYSTEM',
+    changes: { appVersion: version },
+  });
+  emitAdminActivity(req, 'admin:activity', { action: 'APP_UPDATE_PUSHED', appVersion: version });
+  res.json({ ok: true, ...snapshot });
+});
+
 router.patch('/servers/:id/toggle', requireAdmin, requireRole('SUPER_ADMIN', 'MODERATOR'), async (req, res) => {
   const { id } = req.params;
   const provider = PROVIDERS.find((p) => p.id === id);

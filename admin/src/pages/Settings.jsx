@@ -304,6 +304,21 @@ export default function Settings({ admin, socketTick }) {
     }
   };
 
+  const handlePushAppUpdate = async () => {
+    setBusy(true);
+    setError('');
+    setSuccess('');
+    try {
+      const res = await adminApi.pushUpdate();
+      setSiteState(res);
+      setSuccess(`Live App Update (v${res.appVersion}) pushed! All open apps & browsers will prompt to update.`);
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to push app update');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleToggleServer = async (id, nextEnabled) => {
     setTogglingId(id);
     setError('');
@@ -569,6 +584,15 @@ export default function Settings({ admin, socketTick }) {
               className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary to-secondary px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-primary/20 transition hover:opacity-95 disabled:opacity-50"
             >
               <Save className="h-4 w-4" /> Save & Apply Live Instantly
+            </button>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handlePushAppUpdate}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-sky-500/35 bg-sky-500/15 px-4 py-2.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-50"
+            >
+              <RefreshCw className="h-4 w-4" /> Push App & Website Update Prompt
             </button>
           </div>
         </form>

@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { io } from 'socket.io-client';
-import { Megaphone, X } from 'lucide-react';
+import { Megaphone, RefreshCw, Sparkles, X } from 'lucide-react';
 import TopNav from './components/TopNav';
 import ErrorBoundary from './components/ErrorBoundary';
 import IntroSplash from './components/IntroSplash';
@@ -90,6 +90,7 @@ function Shell() {
   const routeKey = inTheatre ? location.pathname : location.pathname + stableSearch(location.search);
   const [siteState, setSiteState] = useState(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
 
   const fetchSiteState = useCallback(() => {
     fetch(`${API}/site-state`, { signal: AbortSignal.timeout?.(6000) })
@@ -112,8 +113,36 @@ function Shell() {
       resetProvidersCache();
       loadProviders(true).catch(() => {});
     });
+    sock.on('site:update', () => {
+      setUpdateAvailable(true);
+    });
     return () => sock.disconnect();
   }, [fetchSiteState]);
+
+  // Detect Service Worker updates in the installed PWA app / browser
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return undefined;
+    let refreshing = false;
+    const onControllerChange = () => {
+      if (!refreshing) {
+        refreshing = true;
+        setUpdateAvailable(true);
+      }
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    navigator.serviceWorker.getRegistration().then((reg) => {
+      if (!reg) return;
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        nw?.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            setUpdateAvailable(true);
+          }
+        });
+      });
+    }).catch(() => {});
+    return () => navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+  }, []);
 
   /*
    * An SPA keeps the previous page's scroll offset when a route swaps in, so
@@ -132,7 +161,13 @@ function Shell() {
   const siteConfig = siteState?.siteConfig;
 
   if (maintenance?.active) {
-    return <MaintenanceScreen maintenance={maintenance} onExpired={fetchSiteState} />;
+    return (
+      <div className="relative min-h-screen bg-background text-textMain">
+        {/* Enter animation plays first, then reveals Website Updating screen */}
+        <IntroSplash />
+        <MaintenanceScreen maintenance={maintenance} onExpired={fetchSiteState} />
+      </div>
+    );
   }
 
   return (
@@ -173,6 +208,34 @@ function Shell() {
       </Suspense>
       <ToastHost />
       <GlobalReportButton />
+      {updateAvailable && (
+        <div className="fixed bottom-16 left-4 right-4 z-[130] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-[#12121b]/95 px-4 py-3 text-xs text-white shadow-2xl backdrop-blur-xl sm:bottom-5">
+          <div className="flex items-center gap-2.5">
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/20 text-primaryLight">
+              <Sparkles className="h-4 w-4 animate-pulse" />
+            </div>
+            <div>
+              <p className="font-bold text-white">App Update Available</p>
+              <p className="text-[11px] text-textMuted">New changes ready — tap to update now</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => window.location.reload()}
+              className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-primary to-secondary px-3 py-1.5 font-bold text-white shadow-glow-sm"
+            >
+              <RefreshCw className="h-3 w-3" /> Update App
+            </button>
+            <button
+              onClick={() => setUpdateAvailable(false)}
+              className="rounded-lg p-1 text-textMuted hover:text-white"
+              aria-label="Dismiss update"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

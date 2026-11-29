@@ -19,6 +19,7 @@ let _siteConfig = {
 
 // Server enabled/disabled state: { [providerId]: boolean } (default true)
 const _serverState = {};
+let _appVersion = 1;
 
 function getMaintenance() {
   if (_maintenance.active && _maintenance.endsAt) {
@@ -85,11 +86,17 @@ function getDisabledServerIds() {
     .map(([id]) => id);
 }
 
+function bumpAppVersion() {
+  _appVersion += 1;
+  return _appVersion;
+}
+
 function getPublicSnapshot() {
   return {
     maintenance: getMaintenance(),
     siteConfig: getSiteConfig(),
     disabledServers: getDisabledServerIds(),
+    appVersion: _appVersion,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -103,5 +110,6 @@ module.exports = {
   getServerStates,
   setServerEnabled,
   getDisabledServerIds,
+  bumpAppVersion,
   getPublicSnapshot,
 };
