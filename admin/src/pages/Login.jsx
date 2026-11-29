@@ -26,21 +26,21 @@ export default function Login({ onSuccess }) {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07070b] p-4">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-primary/20 blur-[140px]" />
-        <div className="absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-secondary/20 blur-[140px]" />
+        <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-white/5 blur-[140px]" />
+        <div className="absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-white/5 blur-[140px]" />
       </div>
 
       <div className="admin-glass relative w-full max-w-md overflow-hidden rounded-3xl border border-white/10 shadow-2xl">
-        <div className="h-1 bg-gradient-to-r from-primary via-secondary to-primary" />
+        <div className="h-1 bg-gradient-to-r from-white via-zinc-400 to-white" />
         <div className="p-7 sm:p-9">
           <div className="flex items-center gap-3.5">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-primary/25 to-secondary/25 text-primaryLight ring-1 ring-white/15">
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20">
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>
               <h1 className="text-xl font-black tracking-tight text-white">ZenithFlix Admin</h1>
               <p className="flex items-center gap-1 text-xs text-textMuted">
-                <Sparkles className="h-3 w-3 text-primaryLight" />
+                <Sparkles className="h-3 w-3 text-white" />
                 Authorized Command Center
               </p>
             </div>
@@ -93,7 +93,7 @@ export default function Login({ onSuccess }) {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full rounded-2xl bg-gradient-to-r from-primary to-secondary py-3 text-sm font-bold text-white shadow-lg shadow-primary/20 transition hover:opacity-95 disabled:opacity-50"
+              className="mt-2 w-full rounded-2xl bg-white py-3 text-sm font-bold text-black shadow-lg shadow-white/10 transition hover:bg-zinc-200 disabled:opacity-50"
             >
               {loading ? 'Signing in…' : 'Sign In to Console'}
             </button>

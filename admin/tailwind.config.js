@@ -4,15 +4,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#07070b',
-        surface: '#0d0d14',
-        surfaceHigh: '#14141d',
-        surfaceLift: '#1b1b26',
-        primary: '#ff2e55',
-        secondary: '#7c5cff',
-        textMain: '#f4f5f7',
-        textSub: '#b6bac9',
-        textMuted: '#8b8fa3',
+        background: '#000000',
+        surface: '#0a0a0a',
+        surfaceHigh: '#121212',
+        surfaceLift: '#1c1c1c',
+        primary: '#ffffff',
+        secondary: '#a1a1aa',
+        textMain: '#ffffff',
+        textSub: '#a1a1aa',
+        textMuted: '#71717a',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
