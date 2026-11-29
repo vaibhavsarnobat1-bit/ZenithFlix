@@ -581,6 +581,7 @@ const DUBBING_MAP = {
   'hls-direct':         ['EN', 'DE', 'IT', 'FR', 'ES'],
   'vidlink': [], 'vidsrcpm': [], '2embed': [], '2embedskin': [],
   'autoembed': [], 'smashy': [], 'vidfast': [], 'videasy': [], 'vidfastvc': [], 'trailer': [],
+  'frembed': [], 'enjoytown': [],
 };
 
 // Known issues / warnings per provider

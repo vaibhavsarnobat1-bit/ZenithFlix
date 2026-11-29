@@ -291,6 +291,34 @@ const PROVIDERS = [
       tv: 'https://vidfast.vc/tv/{tmdbId}/{season}/{episode}?autoPlay=true',
     },
   }),
+
+  // Probed live on 2026-11-29 from this machine — both passed HEAD with 200,
+  // no X-Frame-Options or frame-ancestors CSP, TLS valid, latency < 2 s.
+  P('frembed', 'Server 10 · Frembed', {
+    kind: 'embed',
+    blurb: 'Frembed.pro — clean player, no sandbox detection, good fallback when other servers rate-limit.',
+    quality: 'up to 1080p',
+    tier: 2,
+    subs: true,
+    sandboxOk: true,
+    patterns: {
+      movie: 'https://frembed.pro/api/film.php?id={tmdbId}',
+      tv: 'https://frembed.pro/api/serie.php?id={tmdbId}&sa={season}&epi={episode}',
+    },
+  }),
+
+  P('enjoytown', 'Server 11 · EnjoyTown', {
+    kind: 'embed',
+    blurb: 'EnjoyTown — lightweight Netlify-hosted player, good uptime, sandbox-safe.',
+    quality: 'up to 1080p',
+    tier: 2,
+    subs: true,
+    sandboxOk: true,
+    patterns: {
+      movie: 'https://enjoytown.netlify.app/movie/{tmdbId}',
+      tv: 'https://enjoytown.netlify.app/tv/{tmdbId}/{season}/{episode}',
+    },
+  }),
 ];
 
 const byId = (id) => PROVIDERS.find((p) => p.id === id);
@@ -300,7 +328,7 @@ const byId = (id) => PROVIDERS.find((p) => p.id === id);
  * Cage-tolerant hosts lead: with the pop-up guard on, a host that sulks inside
  * a sandbox wastes the whole startup budget before the watchdog moves on.
  */
-const FALLBACK_ORDER = ['autoembed-multi', 'zxc-hindi', 'hindi-smashystream', 'vidsrcpm', 'videasy', 'autoembed', 'vidlink', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'];
+const FALLBACK_ORDER = ['autoembed-multi', 'zxc-hindi', 'hindi-smashystream', 'vidsrcpm', 'videasy', 'autoembed', 'frembed', 'enjoytown', 'vidlink', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'];
 
 /** Embed servers only — used for host allowlisting and reachability probes. */
 const EMBED_IDS = PROVIDERS.filter((p) => p.kind === 'embed').map((p) => p.id);

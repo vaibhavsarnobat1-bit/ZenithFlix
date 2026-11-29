@@ -118,9 +118,20 @@ const FALLBACK = [
     blurb: 'VidFast on its second domain — same 4K fleet, used when vidfast.pro rate-limits.',
     patterns: { movie: 'https://vidfast.vc/movie/{tmdbId}?autoPlay=true', tv: 'https://vidfast.vc/tv/{tmdbId}/{season}/{episode}?autoPlay=true' },
   },
+  // Probed live on 2026-11-29 — both passed HEAD 200, no X-Frame-Options, TLS valid.
+  {
+    id: 'frembed', label: 'Server 10 · Frembed', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
+    blurb: 'Frembed.pro — clean player, no sandbox detection, good fallback.',
+    patterns: { movie: 'https://frembed.pro/api/film.php?id={tmdbId}', tv: 'https://frembed.pro/api/serie.php?id={tmdbId}&sa={season}&epi={episode}' },
+  },
+  {
+    id: 'enjoytown', label: 'Server 11 · EnjoyTown', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
+    blurb: 'EnjoyTown — lightweight Netlify-hosted player, good uptime, sandbox-safe.',
+    patterns: { movie: 'https://enjoytown.netlify.app/movie/{tmdbId}', tv: 'https://enjoytown.netlify.app/tv/{tmdbId}/{season}/{episode}' },
+  },
 ].map(unsupportedAudio);
 
-const FALLBACK_ORDER = ['autoembed-multi', 'hindi-smashystream', 'zxc-hindi', 'vidsrcpm', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'];
+const FALLBACK_ORDER = ['autoembed-multi', 'hindi-smashystream', 'zxc-hindi', 'vidsrcpm', 'vidlink', 'videasy', 'autoembed', 'frembed', 'enjoytown', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'];
 
 // Only hosts that literally refuse to run if sandboxed (2Embed ships an overlay)
 const CAGE_SNIFFERS = ['2embed', '2embedskin'];
