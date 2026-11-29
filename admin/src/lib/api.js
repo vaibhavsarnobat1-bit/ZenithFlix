@@ -73,6 +73,7 @@ export const adminApi = {
   setGroupStatus: (id, status, reason) => http.patch(`/groups/${id}/status`, { status, reason }).then((r) => r.data),
   reports: (params) => http.get('/reports', { params }).then((r) => r.data),
   updateReport: (id, payload) => http.patch(`/reports/${id}`, payload).then((r) => r.data),
+  deleteReport: (id) => http.delete(`/reports/${id}`).then((r) => r.data),
   auditLogs: (params) => http.get('/audit-logs', { params }).then((r) => r.data),
   settings: () => http.get('/settings').then((r) => r.data),
   clearCache: () => http.post('/settings/cache/clear').then((r) => r.data),

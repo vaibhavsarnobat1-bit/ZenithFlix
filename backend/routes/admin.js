@@ -529,6 +529,28 @@ router.patch('/reports/:id', requireRole('SUPER_ADMIN', 'MODERATOR'), async (req
   }
 });
 
+router.delete('/reports/:id', requireRole('SUPER_ADMIN', 'MODERATOR'), async (req, res) => {
+  try {
+    const existing = await prisma.report.findUnique({ where: { id: req.params.id } });
+    if (!existing) return res.status(404).json({ error: 'Report not found' });
+
+    await prisma.report.delete({ where: { id: req.params.id } });
+
+    await recordAudit(req.admin, {
+      action: 'REPORT_DELETED',
+      targetType: 'REPORT',
+      targetId: req.params.id,
+      changes: { deletedReport: existing },
+    });
+
+    emitAdminActivity(req, 'admin:activity', { type: 'REPORT_DELETED', reportId: req.params.id });
+    res.json({ success: true, id: req.params.id });
+  } catch (err) {
+    console.error('[admin:reports:delete]', err);
+    res.status(500).json({ error: 'Failed to delete report' });
+  }
+});
+
 /* ── Audit Logs ────────────────────────────────────────────────── */
 router.get('/audit-logs', async (req, res) => {
   const action = String(req.query.action || '').trim();

@@ -467,31 +467,46 @@ export default function Settings({ admin, socketTick }) {
 
             <div>
               <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-textMuted">
-                Auto-Resume Countdown Timer (Minutes)
+                Auto-Resume Countdown Timer (Select Hours / Minutes)
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                {[5, 10, 15, 30, 60, 0].map((m) => (
+                {[
+                  { label: 'No Timer', min: 0 },
+                  { label: '15m', min: 15 },
+                  { label: '30m', min: 30 },
+                  { label: '1h', min: 60 },
+                  { label: '2h', min: 120 },
+                  { label: '4h', min: 240 },
+                  { label: '6h', min: 360 },
+                  { label: '12h', min: 720 },
+                  { label: '24h (1 Day)', min: 1440 },
+                ].map((preset) => (
                   <button
-                    key={m}
+                    key={preset.min}
                     type="button"
-                    onClick={() => setMaintMinutes(m)}
+                    onClick={() => setMaintMinutes(preset.min)}
                     className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                      Number(maintMinutes) === m
+                      Number(maintMinutes) === preset.min
                         ? 'border border-primary/50 bg-primary/20 text-white'
                         : 'border border-white/10 bg-white/[0.03] text-textSub hover:text-white'
                     }`}
                   >
-                    {m === 0 ? 'No Timer' : m >= 60 ? `${m / 60}h` : `${m}m`}
+                    {preset.label}
                   </button>
                 ))}
-                <input
-                  type="number"
-                  min={0}
-                  max={1440}
-                  value={maintMinutes}
-                  onChange={(e) => setMaintMinutes(e.target.value)}
-                  className="w-20 rounded-xl border border-white/10 bg-black/40 px-2.5 py-1.5 text-center text-xs font-bold text-white outline-none"
-                />
+                <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/40 px-3 py-1">
+                  <span className="text-[11px] font-semibold text-textMuted">Custom:</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={10080}
+                    value={maintMinutes}
+                    onChange={(e) => setMaintMinutes(e.target.value)}
+                    className="w-16 bg-transparent text-center text-xs font-bold text-white outline-none"
+                    placeholder="min"
+                  />
+                  <span className="text-[10px] text-textMuted">min</span>
+                </div>
               </div>
             </div>
 

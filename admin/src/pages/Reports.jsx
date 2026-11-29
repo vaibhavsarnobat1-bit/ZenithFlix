@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { CheckCircle2, Search, Trash2, X } from 'lucide-react';
 import { adminApi, hasPerm } from '../lib/api';
 import { EmptyState, ErrorBanner, LoadingRows, StatusBadge, SuccessBanner, fmtDate } from '../components/ui';
 
@@ -12,7 +12,7 @@ export default function Reports({ admin, socketTick }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ status: 'IN_REVIEW', actionTaken: '', resolutionReason: '' });
+  const [form, setForm] = useState({ status: 'RESOLVED', actionTaken: '', resolutionReason: '' });
   const [busy, setBusy] = useState(false);
 
   const canModerate = hasPerm(admin, 'reports:moderate');
@@ -58,6 +58,44 @@ export default function Reports({ admin, socketTick }) {
       setEditing(null);
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to update report');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Quick One-Click Fix: Mark as RESOLVED
+  const handleQuickFix = async (rep) => {
+    setBusy(true);
+    setError('');
+    setSuccess('');
+    try {
+      const res = await adminApi.updateReport(rep.id, {
+        status: 'RESOLVED',
+        actionTaken: 'Fixed by admin',
+        resolutionReason: 'Issue resolved & verified',
+      });
+      setReports((prev) => prev.map((r) => (r.id === rep.id ? res.report : r)));
+      setSuccess(`Report ${rep.id.slice(0, 8)} marked as Fixed & Resolved!`);
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to resolve report');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // One-Click Delete: Remove report permanently
+  const handleDelete = async (rep) => {
+    if (!window.confirm('Delete this report permanently?')) return;
+    setBusy(true);
+    setError('');
+    setSuccess('');
+    try {
+      await adminApi.deleteReport(rep.id);
+      setReports((prev) => prev.filter((r) => r.id !== rep.id));
+      setTotal((t) => Math.max(0, t - 1));
+      setSuccess(`Report ${rep.id.slice(0, 8)} deleted.`);
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to delete report');
     } finally {
       setBusy(false);
     }
@@ -133,9 +171,32 @@ export default function Reports({ admin, socketTick }) {
                   <td className="px-4 py-3 text-xs text-textMuted">{fmtDate(rep.createdAt)}</td>
                   {canModerate && (
                     <td className="px-4 py-3 text-right">
-                      <button onClick={() => openEdit(rep)} className="rounded-lg border border-primary/40 bg-primary/15 px-3 py-1 text-xs font-semibold text-white hover:bg-primary/25">
-                        Review
-                      </button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        {rep.status !== 'RESOLVED' && (
+                          <button
+                            onClick={() => handleQuickFix(rep)}
+                            disabled={busy}
+                            title="Mark issue as Fixed"
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Fix
+                          </button>
+                        )}
+                        <button
+                          onClick={() => openEdit(rep)}
+                          className="rounded-lg border border-primary/40 bg-primary/15 px-2.5 py-1 text-xs font-semibold text-white hover:bg-primary/25"
+                        >
+                          Review
+                        </button>
+                        <button
+                          onClick={() => handleDelete(rep)}
+                          disabled={busy}
+                          title="Delete report permanently"
+                          className="rounded-lg border border-red-500/30 bg-red-500/10 p-1 text-red-300 hover:bg-red-500/20 disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </td>
                   )}
                 </tr>

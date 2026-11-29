@@ -89,12 +89,37 @@ export default function App() {
       setSocketTick((t) => t + 1);
       if (payload?.type === 'REPORT_CREATED') {
         setReportAlert(payload);
+        setOpenReportsCount((c) => c + 1);
+
+        // System Push Notification when App / Browser has permission
+        if (typeof window !== 'undefined' && 'Notification' in window) {
+          if (Notification.permission === 'granted') {
+            try {
+              new Notification('🚨 1 New Issue Report on ZenithFlix', {
+                body: `${payload.reason || 'New issue submitted'}${payload.details ? ` - ${payload.details}` : ''}`,
+                icon: '/logo.png',
+                badge: '/logo.png',
+                tag: 'zf-report-alert',
+              });
+            } catch {
+              // fallback
+            }
+          } else if (Notification.permission === 'default') {
+            Notification.requestPermission().catch(() => {});
+          }
+        }
       }
     });
     sock.on('site:state', () => {
       setSocketTick((t) => t + 1);
     });
     return () => sock.disconnect();
+  }, [admin]);
+
+  useEffect(() => {
+    if (admin && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
   }, [admin]);
 
   const handleInstall = async () => {
@@ -147,9 +172,7 @@ export default function App() {
       {/* Brand */}
       <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-primary/30 to-secondary/30 text-primary shadow-lg shadow-primary/10 ring-1 ring-white/10">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+          <img src="/logo.png" alt="ZenithFlix Admin" className="h-10 w-10 rounded-2xl object-cover shadow-md ring-1 ring-white/10" />
           <div>
             <p className="text-sm font-black tracking-tight text-white">ZenithFlix</p>
             <p className="text-[11px] font-medium text-textMuted">Admin Command</p>
