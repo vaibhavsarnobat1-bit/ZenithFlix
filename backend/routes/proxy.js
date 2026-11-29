@@ -1,6 +1,7 @@
 const express = require('express');
 const axios = require('axios');
 const tmdb = require('../lib/tmdb');
+const siteState = require('../lib/siteState');
 const {
   byId,
   buildUpstreamUrl,
@@ -218,8 +219,8 @@ function viaProxy(url, docOrigin, route, proxyBase) {
    ────────────────────────────────────────────────────────────── */
 router.get('/providers', (req, res) => {
   res.json({
-    providers: serialize(),
-    fallbackOrder: FALLBACK_ORDER,
+    providers: serialize().filter((p) => siteState.isServerEnabled(p.id)),
+    fallbackOrder: FALLBACK_ORDER.filter((id) => siteState.isServerEnabled(id)),
     allowedHosts: [...ALLOWED_HOSTS],
   });
 });
@@ -283,7 +284,7 @@ router.get('/health', async (req, res) => {
       byIdResult[p.id] = { ...src, id: p.id, label: p.label };
     }
   }
-  const working = FALLBACK_ORDER.filter((id) => byIdResult[id]?.ok);
+  const working = FALLBACK_ORDER.filter((id) => siteState.isServerEnabled(id) && byIdResult[id]?.ok);
   healthCache = { at: now, checkedAt: new Date(now).toISOString(), servers: byIdResult, working, order: FALLBACK_ORDER };
   res.json(healthCache);
 });

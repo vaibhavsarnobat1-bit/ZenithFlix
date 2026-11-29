@@ -1,11 +1,16 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { io } from 'socket.io-client';
+import { Megaphone, X } from 'lucide-react';
 import TopNav from './components/TopNav';
 import ErrorBoundary from './components/ErrorBoundary';
 import IntroSplash from './components/IntroSplash';
+import MaintenanceScreen from './components/MaintenanceScreen';
 import { ToastHost } from './components/ui';
 import { PrefsProvider } from './context/Prefs';
+import { API, SOCKET_ORIGIN } from './lib/config';
+import { loadProviders, resetProvidersCache } from './lib/providers';
 import { spring, useMotionSafe } from './lib/motion';
 
 /* One chunk per route: the browse shell stays small and the socket player only
@@ -82,6 +87,32 @@ function Shell() {
   const location = useLocation();
   const inTheatre = location.pathname.startsWith('/room');
   const routeKey = inTheatre ? location.pathname : location.pathname + stableSearch(location.search);
+  const [siteState, setSiteState] = useState(null);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+
+  const fetchSiteState = useCallback(() => {
+    fetch(`${API}/site-state`, { signal: AbortSignal.timeout?.(6000) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setSiteState(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetchSiteState();
+    if (!SOCKET_ORIGIN) return undefined;
+    const sock = io(SOCKET_ORIGIN, { transports: ['websocket', 'polling'] });
+    sock.on('site:state', (snapshot) => {
+      setSiteState(snapshot);
+      setBannerDismissed(false);
+    });
+    sock.on('site:servers', () => {
+      resetProvidersCache();
+      loadProviders(true).catch(() => {});
+    });
+    return () => sock.disconnect();
+  }, [fetchSiteState]);
 
   /*
    * An SPA keeps the previous page's scroll offset when a route swaps in, so
@@ -96,11 +127,31 @@ function Shell() {
     document.documentElement.scrollTop = 0;
   }, [routeKey]);
 
+  const maintenance = siteState?.maintenance;
+  const siteConfig = siteState?.siteConfig;
+
+  if (maintenance?.active) {
+    return <MaintenanceScreen maintenance={maintenance} onExpired={fetchSiteState} />;
+  }
+
   return (
     <div className="relative min-h-screen bg-background text-textMain">
       <Aurora />
       <IntroSplash />
       {!inTheatre && <TopNav />}
+      {!inTheatre && siteConfig?.announcementActive && siteConfig?.announcement && !bannerDismissed && (
+        <div className="fixed inset-x-0 top-[58px] z-[85] flex items-center justify-center gap-2 border-b border-primary/30 bg-primary/20 px-4 py-1.5 text-center text-xs font-semibold text-white backdrop-blur-xl">
+          <Megaphone className="h-3.5 w-3.5 shrink-0 text-primaryLight" />
+          <span className="truncate">{siteConfig.announcement}</span>
+          <button
+            onClick={() => setBannerDismissed(true)}
+            className="ml-2 rounded p-0.5 text-white/70 hover:text-white"
+            aria-label="Dismiss announcement"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
       <Suspense fallback={<RouteSkeleton />}>
         <AnimatePresence mode="wait" initial={false}>
           <Routes location={location} key={routeKey}>

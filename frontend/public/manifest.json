@@ -1,0 +1,22 @@
+{
+  "name": "ZenithFlix",
+  "short_name": "ZenithFlix",
+  "description": "Synchronized Social Cinema — Watch movies together in real-time.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07070b",
+  "theme_color": "#e11d48",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "en",
+  "icons": [
+    { "src": "/logo.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "screenshots": [],
+  "categories": ["entertainment"],
+  "shortcuts": [
+    { "name": "Browse Movies", "url": "/catalog/movie", "description": "Browse all movies" },
+    { "name": "Browse Series", "url": "/catalog/tv", "description": "Browse all series" }
+  ]
+}

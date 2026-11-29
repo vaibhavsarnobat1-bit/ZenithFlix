@@ -14,8 +14,10 @@ export const PUBLIC_WEB_ORIGIN = (
 const TOKEN_KEY = 'zf_admin_token';
 const ADMIN_KEY = 'zf_admin_profile';
 
-export const getToken = () => sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || '';
+export const getToken = () => localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
 export const setSession = (token, admin) => {
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(ADMIN_KEY, JSON.stringify(admin));
   sessionStorage.setItem(TOKEN_KEY, token);
   sessionStorage.setItem(ADMIN_KEY, JSON.stringify(admin));
 };
@@ -27,7 +29,7 @@ export const clearSession = () => {
 };
 export const getStoredAdmin = () => {
   try {
-    return JSON.parse(sessionStorage.getItem(ADMIN_KEY) || 'null');
+    return JSON.parse(localStorage.getItem(ADMIN_KEY) || sessionStorage.getItem(ADMIN_KEY) || 'null');
   } catch {
     return null;
   }
@@ -75,6 +77,12 @@ export const adminApi = {
   settings: () => http.get('/settings').then((r) => r.data),
   clearCache: () => http.post('/settings/cache/clear').then((r) => r.data),
   serverHealth: () => http.get('/servers/health', { timeout: 30000 }).then((r) => r.data),
+  siteState: () => http.get('/site-state').then((r) => r.data),
+  setMaintenance: (payload) => http.patch('/site-state/maintenance', payload).then((r) => r.data),
+  setSiteConfig: (payload) => http.patch('/site-state/config', payload).then((r) => r.data),
+  toggleServer: (id, enabled) => http.patch(`/servers/${id}/toggle`, { enabled }).then((r) => r.data),
+  deleteGroup: (id) => http.delete(`/groups/${id}`).then((r) => r.data),
+  announceGroup: (id, message) => http.post(`/groups/${id}/announce`, { message }).then((r) => r.data),
 };
 
 export default http;

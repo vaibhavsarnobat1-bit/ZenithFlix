@@ -13,6 +13,7 @@ const adminRoutes = require('./routes/admin');
 const groupRoutes = require('./routes/groups');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET, ADMIN_ROLES } = require('./middleware/adminAuth');
+const siteState = require('./lib/siteState');
 
 const production = process.env.NODE_ENV === 'production';
 function configuredOrigin(value) {
@@ -118,6 +119,11 @@ app.get('/api/health', (req, res) =>
     },
   })
 );
+
+// Public site state: maintenance countdown, disabled servers, announcement, theme accent
+app.get('/api/site-state', (req, res) => {
+  res.json(siteState.getPublicSnapshot());
+});
 
 // Socket.io sync engine
 setupSyncEngine(io);

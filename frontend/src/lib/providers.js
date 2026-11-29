@@ -175,8 +175,8 @@ export function healthSnapshot() {
   return health;
 }
 
-export async function loadProviders() {
-  if (registry) return registry;
+export async function loadProviders(force = false) {
+  if (registry && !force) return registry;
   try {
     const res = await fetch(`${API}/proxy/providers`, { signal: AbortSignal.timeout?.(9000) });
     if (!res.ok) throw new Error(`providers ${res.status}`);
@@ -189,6 +189,12 @@ export async function loadProviders() {
     registry = { providers: FALLBACK, fallbackOrder: FALLBACK_ORDER };
   }
   return registry;
+}
+
+export function resetProvidersCache() {
+  registry = null;
+  health = null;
+  healthPromise = null;
 }
 
 export function providersSync() {

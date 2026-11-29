@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useMotionValueEvent, useScroll } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Globe, ListVideo, Search, Users, X } from 'lucide-react';
-import { LANGUAGES, PARTY_ORIGIN, WATCH_REGIONS, getUserName, poster, titleOf, yearOf } from '../lib/config';
+import { ChevronDown, Download, Globe, ListVideo, LogOut, Search, Smartphone, UserCheck, Users, X } from 'lucide-react';
+import { LANGUAGES, PARTY_ORIGIN, WATCH_REGIONS, getUser, getUserName, poster, titleOf, yearOf } from '../lib/config';
 import { tmdb } from '../lib/api';
 import { usePrefs } from '../context/Prefs';
 import { spring, flipIn3d } from '../lib/motion';
@@ -95,8 +95,66 @@ export default function TopNav() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(() =>
+    typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true)
+  );
+  const [currentUser, setCurrentUser] = useState(() => getUser());
+  const profileRef = useRef(null);
   const inputRef = useRef(null);
   const debounce = useRef(null);
+
+  useEffect(() => {
+    const syncUser = () => setCurrentUser(getUser());
+    window.addEventListener('storage', syncUser);
+    window.addEventListener('zf-auth-changed', syncUser);
+    return () => {
+      window.removeEventListener('storage', syncUser);
+      window.removeEventListener('zf-auth-changed', syncUser);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      setIsInstalled(true);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  useEffect(() => {
+    const away = (e) => profileRef.current && !profileRef.current.contains(e.target) && setProfileOpen(false);
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const res = await installPrompt.userChoice;
+      if (res.outcome === 'accepted') setInstallPrompt(null);
+    } else {
+      alert('Install ZenithFlix App:\n\n• Android Chrome: Tap the 3-dot menu (⋮) → "Install app" or "Add to Home screen"\n• iPhone Safari: Tap Share (↑) → "Add to Home Screen"\n• Desktop Chrome/Edge: Click the Install icon in the address bar.');
+    }
+  };
+
+  const handleSignOut = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setCurrentUser(null);
+    setProfileOpen(false);
+    window.dispatchEvent(new Event('zf-auth-changed'));
+  };
 
   /* live TMDB search for the dropdown */
   useEffect(() => {
@@ -341,6 +399,21 @@ export default function TopNav() {
             <Picker icon={Globe} label="Releases from" value={region} onChange={setRegion} options={WATCH_REGIONS} width="w-56" />
           </div>
 
+          {/* Install App button (PWA) */}
+          {!isInstalled && (
+            <motion.button
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.94 }}
+              transition={spring.snappy}
+              onClick={handleInstallApp}
+              title="Install ZenithFlix App on Mobile or Desktop"
+              className="btn-3d btn-3d-glass flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-2 py-1.5 text-[11px] font-semibold text-textSub transition-colors hover:border-primary/40 hover:text-white"
+            >
+              <Download className="h-3.5 w-3.5 text-primaryLight" />
+              <span className="hidden md:inline">Install</span>
+            </motion.button>
+          )}
+
           {/* Prominent Live Watch Party Room button */}
           <motion.button
             whileHover={{ y: -2, scale: 1.05, z: 20 }}
@@ -354,16 +427,69 @@ export default function TopNav() {
             <span className="hidden sm:inline">Watch Party</span>
           </motion.button>
 
-          <motion.button
-            onClick={() => navigate('/auth')}
-            whileHover={{ scale: 1.1, rotate: 4, y: -2 }}
-            whileTap={{ scale: 0.85, rotate: -4 }}
-            transition={spring.pop}
-            className="btn-3d btn-3d-ember grid h-8 w-8 sm:h-9 sm:w-9 flex-shrink-0 place-items-center rounded-lg bg-ember-gradient text-[10.5px] sm:text-[11px] font-black text-white shadow-glow-sm"
-            title={getUserName() ? getUserName() : 'Sign in'}
-          >
-            {(getUserName() || 'G').slice(0, 2).toUpperCase()}
-          </motion.button>
+          {/* Profile / Active session */}
+          <div ref={profileRef} className="relative flex-shrink-0">
+            <motion.button
+              onClick={() => (currentUser ? setProfileOpen((v) => !v) : navigate('/auth'))}
+              whileHover={{ scale: 1.05, y: -1 }}
+              whileTap={{ scale: 0.92 }}
+              transition={spring.pop}
+              className="btn-3d btn-3d-ember relative flex h-8 items-center gap-1.5 rounded-lg bg-ember-gradient px-2.5 text-[10.5px] font-black text-white shadow-glow-sm sm:h-9 sm:text-[11px]"
+              title={currentUser ? `${currentUser.username} (Active)` : 'Sign in'}
+            >
+              <span>{(currentUser?.username || 'G').slice(0, 2).toUpperCase()}</span>
+              {currentUser && (
+                <span className="flex items-center gap-1 rounded-full bg-black/35 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                  <span className="hidden sm:inline">Active</span>
+                </span>
+              )}
+            </motion.button>
+
+            <AnimatePresence>
+              {profileOpen && currentUser && (
+                <motion.div
+                  variants={flipIn3d}
+                  initial="hidden"
+                  animate="show"
+                  exit="exit"
+                  style={{ transformPerspective: 800 }}
+                  className="absolute right-0 top-[calc(100%+8px)] w-60 origin-top rounded-2xl border border-white/10 bg-black/95 p-2 shadow-cinema backdrop-blur-2xl"
+                >
+                  <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-bold text-white">{currentUser.username}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                        Active
+                      </span>
+                    </div>
+                    {currentUser.email && (
+                      <p className="mt-0.5 truncate text-[11px] text-textMuted">{currentUser.email}</p>
+                    )}
+                  </div>
+
+                  {!isInstalled && (
+                    <button
+                      onClick={() => { setProfileOpen(false); handleInstallApp(); }}
+                      className="mt-1.5 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-textSub hover:bg-white/[0.06] hover:text-white"
+                    >
+                      <Smartphone className="h-3.5 w-3.5 text-primaryLight" />
+                      Install App on Device
+                    </button>
+                  )}
+
+                  <button
+                    onClick={handleSignOut}
+                    className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-red-300 hover:bg-red-500/15"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign Out
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 

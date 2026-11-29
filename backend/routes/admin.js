@@ -5,6 +5,7 @@ const https = require('https');
 const http = require('http');
 const prisma = require('../lib/prisma');
 const tmdb = require('../lib/tmdb');
+const siteState = require('../lib/siteState');
 const { PROVIDERS } = require('../lib/providers');
 const {
   JWT_SECRET,
@@ -629,16 +630,17 @@ router.get('/servers/health', requireAdmin, async (req, res) => {
       const dubbing = DUBBING_MAP[p.id] || [];
       const knownIssue = KNOWN_ISSUES_MAP[p.id] || null;
 
+      const enabled = siteState.isServerEnabled(p.id);
       if (p.kind === 'trailer') {
         return { id: p.id, label: p.label, kind: p.kind, quality: p.quality || null,
-                 sandboxOk: true, dubbing, knownIssue, status: 'info',
+                 sandboxOk: true, dubbing, knownIssue, status: 'info', enabled,
                  latencyMs: null, statusCode: null, pingError: 'Trailer — YouTube embed, no host to ping' };
       }
 
       const urlTemplate = p.patterns?.movie;
       if (!urlTemplate) {
         return { id: p.id, label: p.label, kind: p.kind, quality: p.quality, sandboxOk: p.sandboxOk !== false,
-                 dubbing, knownIssue, status: 'unknown', latencyMs: null, statusCode: null, pingError: 'No URL pattern' };
+                 dubbing, knownIssue, status: 'unknown', enabled, latencyMs: null, statusCode: null, pingError: 'No URL pattern' };
       }
 
       const url = urlTemplate.replace('{tmdbId}', '550').replace('{season}', '1').replace('{episode}', '1');
@@ -649,7 +651,7 @@ router.get('/servers/health', requireAdmin, async (req, res) => {
 
       return {
         id: p.id, label: p.label, kind: p.kind, quality: p.quality || null,
-        sandboxOk: p.sandboxOk !== false, dubbing, knownIssue,
+        sandboxOk: p.sandboxOk !== false, dubbing, knownIssue, enabled,
         status: ping.ok ? 'up' : 'down',
         latencyMs: ping.latencyMs, statusCode: ping.statusCode, pingError: ping.error,
       };
@@ -662,10 +664,122 @@ router.get('/servers/health', requireAdmin, async (req, res) => {
       up: results.filter(r => r.status === 'up').length,
       down: results.filter(r => r.status === 'down').length,
       info: results.filter(r => r.status === 'info').length,
+      enabledCount: results.filter(r => r.enabled).length,
       checkedAt: new Date().toISOString(),
     },
     servers: results,
   });
+});
+
+/* ── Live Site Control (Maintenance + Config + Server Toggles) ─── */
+function emitSiteState(req) {
+  const snapshot = siteState.getPublicSnapshot();
+  req.app.locals.io?.emit('site:state', snapshot);
+  return snapshot;
+}
+
+router.get('/site-state', requireAdmin, (req, res) => {
+  res.json(siteState.getPublicSnapshot());
+});
+
+router.patch('/site-state/maintenance', requireAdmin, requireRole('SUPER_ADMIN'), async (req, res) => {
+  const { active, message, durationMinutes, endsAt } = req.body || {};
+  const next = siteState.setMaintenance({ active, message, durationMinutes, endsAt });
+  const snapshot = emitSiteState(req);
+  await recordAudit(req.admin, {
+    action: next.active ? 'SITE_MAINTENANCE_ON' : 'SITE_MAINTENANCE_OFF',
+    targetType: 'SYSTEM',
+    changes: next,
+  });
+  emitAdminActivity(req, 'admin:activity', { action: 'SITE_MAINTENANCE_UPDATED' });
+  res.json({ ok: true, ...snapshot });
+});
+
+router.patch('/site-state/config', requireAdmin, requireRole('SUPER_ADMIN'), async (req, res) => {
+  const next = siteState.setSiteConfig(req.body || {});
+  const snapshot = emitSiteState(req);
+  await recordAudit(req.admin, {
+    action: 'SITE_CONFIG_UPDATED',
+    targetType: 'SYSTEM',
+    changes: next,
+  });
+  emitAdminActivity(req, 'admin:activity', { action: 'SITE_CONFIG_UPDATED' });
+  res.json({ ok: true, ...snapshot });
+});
+
+router.patch('/servers/:id/toggle', requireAdmin, requireRole('SUPER_ADMIN', 'MODERATOR'), async (req, res) => {
+  const { id } = req.params;
+  const provider = PROVIDERS.find((p) => p.id === id);
+  if (!provider) return res.status(404).json({ error: `Unknown server "${id}"` });
+
+  const enabled = req.body?.enabled !== undefined ? Boolean(req.body.enabled) : !siteState.isServerEnabled(id);
+  siteState.setServerEnabled(id, enabled);
+  const snapshot = emitSiteState(req);
+  req.app.locals.io?.emit('site:servers', { id, enabled, disabledServers: snapshot.disabledServers });
+
+  await recordAudit(req.admin, {
+    action: enabled ? 'SERVER_ENABLED' : 'SERVER_DISABLED',
+    targetType: 'SERVER',
+    targetId: id,
+    changes: { label: provider.label, enabled },
+  });
+  emitAdminActivity(req, 'admin:activity', { action: 'SERVER_TOGGLED', id, enabled });
+  res.json({ ok: true, id, enabled, disabledServers: snapshot.disabledServers });
+});
+
+/* ── Extra Group Actions (Delete + Broadcast) ──────────────────── */
+router.delete('/groups/:id', requireAdmin, requireRole('SUPER_ADMIN', 'MODERATOR'), async (req, res) => {
+  const { id } = req.params;
+  try {
+    const existing = await prisma.group.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ error: 'Group not found' });
+
+    await prisma.group.delete({ where: { id } });
+    req.app.locals.io?.to(existing.roomId).emit('group_moderated', {
+      roomId: existing.roomId,
+      status: 'REMOVED',
+      reason: 'Deleted by administrator',
+    });
+    await recordAudit(req.admin, {
+      action: 'GROUP_DELETED',
+      targetType: 'GROUP',
+      targetId: id,
+      changes: { roomId: existing.roomId, name: existing.name },
+    });
+    emitAdminActivity(req, 'admin:activity', { action: 'GROUP_DELETED', id });
+    res.json({ ok: true, id });
+  } catch (err) {
+    console.error('[admin:group-delete]', err);
+    res.status(500).json({ error: 'Failed to delete group' });
+  }
+});
+
+router.post('/groups/:id/announce', requireAdmin, requireRole('SUPER_ADMIN', 'MODERATOR'), async (req, res) => {
+  const { id } = req.params;
+  const message = String(req.body?.message || '').trim();
+  if (!message) return res.status(400).json({ error: 'Announcement message is required' });
+  try {
+    const existing = await prisma.group.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ error: 'Group not found' });
+
+    req.app.locals.io?.to(existing.roomId).emit('receive_message', {
+      id: `admin-${Date.now()}`,
+      sender: `Admin (${req.admin.username})`,
+      text: `[ADMIN NOTICE] ${message}`,
+      timestamp: new Date().toISOString(),
+      isAdmin: true,
+    });
+    await recordAudit(req.admin, {
+      action: 'GROUP_ANNOUNCEMENT',
+      targetType: 'GROUP',
+      targetId: id,
+      changes: { roomId: existing.roomId, message },
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[admin:group-announce]', err);
+    res.status(500).json({ error: 'Failed to send announcement' });
+  }
 });
 
 module.exports = router;

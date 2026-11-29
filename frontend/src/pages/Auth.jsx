@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { ArrowLeft, Eye, EyeOff, User, Mail, Lock, Sparkles, AlertCircle } from 'lucide-react';
-import { API } from '../lib/config';
+import { API, getUser } from '../lib/config';
 import { spring } from '../lib/motion';
 import Logo3D from '../components/Logo3D';
 
@@ -26,6 +26,13 @@ export default function Auth() {
   const location = useLocation();
   const backTo = location.state?.from || '/';
 
+  // If already logged in, don't force login again — redirect straight home
+  useEffect(() => {
+    if (localStorage.getItem('token') && getUser()) {
+      navigate(backTo, { replace: true });
+    }
+  }, [navigate, backTo]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -40,6 +47,7 @@ export default function Auth() {
       const res = await axios.post(`${API}${endpoint}`, payload);
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
+      window.dispatchEvent(new Event('zf-auth-changed'));
 
       setSuccess(isLogin ? 'Welcome back! Redirecting...' : 'Account created! Redirecting...');
       setTimeout(() => navigate(backTo, { replace: true }), 900);
