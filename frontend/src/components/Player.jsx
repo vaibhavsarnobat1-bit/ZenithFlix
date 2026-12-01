@@ -57,7 +57,10 @@ const DUB_LANGS = [
 ];
 const SERVER_DUB = {};
 for (const [lang, ids] of Object.entries(DUB_SERVER)) {
-  for (const id of ids) SERVER_DUB[id] = lang;
+  for (const id of ids) {
+    // Keep the highest-priority (first, e.g. 'hi') language when a host supports multiple languages
+    if (!SERVER_DUB[id]) SERVER_DUB[id] = lang;
+  }
 }
 
 /**
@@ -117,6 +120,9 @@ export default function Player({
   const [health, setHealth] = useState(null);
   const [dubs, setDubs] = useState(null);
   const [panel, setPanel] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState(() => {
+    return SERVER_DUB[provider || preferredServer() || DEFAULT_SERVER] || 'hi';
+  });
   // Ignore the legacy zf.pref.lang: no iframe API acknowledges an active track.
   const [quality, setQualityState] = useState(() => {
     const saved = getPreferred('quality', DEFAULT_QUALITY);
@@ -313,7 +319,7 @@ export default function Player({
        * title" is a worse outcome than an ad.
        */
       const cur = fromId || server;
-      const activeLang = SERVER_DUB[cur] || 'hi';
+      const activeLang = selectedCategory || SERVER_DUB[cur] || 'hi';
       const preferredIds = DUB_SERVER[activeLang] || [];
       const cageOk = (id) => Boolean(findProvider(id)?.sandboxOk);
       const caged = blockPopups ? qualityRing.filter(cageOk) : qualityRing;
@@ -334,7 +340,7 @@ export default function Player({
       const seq = at === -1 ? order : [...order.slice(at + 1), ...order.slice(0, at)];
       return { order, seq, cur };
     },
-    [providers, health, server, quality, subsOnly, blockPopups]
+    [providers, health, server, quality, subsOnly, blockPopups, selectedCategory]
   );
 
   const advance = useCallback(
@@ -661,13 +667,13 @@ export default function Player({
     else el.requestFullscreen?.();
   }, []);
 
-  const [selectedCategory, setSelectedCategory] = useState(() => {
-    return SERVER_DUB[provider || preferredServer() || DEFAULT_SERVER] || 'hi';
-  });
-
-  const pick = (id) => {
+  const pick = (id, explicitLang = null) => {
     setServer(id);
-    if (SERVER_DUB[id]) setSelectedCategory(SERVER_DUB[id]);
+    if (explicitLang && explicitLang !== 'all') {
+      setSelectedCategory(explicitLang);
+    } else if (!DUB_SERVER[selectedCategory]?.includes(id) && SERVER_DUB[id]) {
+      setSelectedCategory(SERVER_DUB[id]);
+    }
     setTriedIds((t) => [...new Set([...t, id])]);
     setPreferredServer(id);
     onProviderChange?.(id);
@@ -677,14 +683,14 @@ export default function Player({
   const selectDub = (code) => {
     setSelectedCategory(code);
     if (code === 'original') {
-      pick(findProvider(preferredServer()) ? preferredServer() : DEFAULT_SERVER);
+      pick(findProvider(preferredServer()) ? preferredServer() : DEFAULT_SERVER, 'hi');
     } else {
       const candidates = DUB_SERVER[code] || [];
       const target = candidates.find((id) => findProvider(id)) || candidates[0];
-      if (target) pick(target);
+      if (target) pick(target, code);
     }
   };
-  const currentDub = SERVER_DUB[server] || selectedCategory || 'hi';
+  const currentDub = selectedCategory || SERVER_DUB[server] || 'hi';
 
   /**
    * Reload the frame without changing server — the other escape hatch.

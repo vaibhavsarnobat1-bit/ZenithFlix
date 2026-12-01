@@ -190,7 +190,7 @@ export default function PlaybackPanel({
                       <Row
                         key={p.id}
                         selected={p.id === server}
-                        onSelect={() => { onServer(p.id); onClose(); }}
+                        onSelect={() => { onServer(p.id, panelLang); onClose(); }}
                         title={p.label}
                         sub={dead ? `Offline — ${verdict.reason}` : !allowed ? 'No advertised subtitle support' : `${cageNote(p)}${p.blurb}`}
                         disabled={!allowed}
