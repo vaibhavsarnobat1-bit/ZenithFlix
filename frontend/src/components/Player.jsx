@@ -40,12 +40,12 @@ const DEFAULT_QUALITY = 'auto';
 const DUB_SERVER = {
   // One entry per host: autoembed-hindi/autoembed-nitro were the same
   // nxsha.space player, now folded into autoembed-multi.
-  hi: ['autoembed-multi', 'hindi-smashystream', 'zxc-hindi'],
-  ta: ['autoembed-multi', 'zxc-tamil'],
-  te: ['autoembed-multi', 'zxc-telugu'],
-  ml: ['autoembed-multi'],
-  kn: ['autoembed-multi'],
-  en: ['vidlink', 'vidsrcpm', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'],
+  hi: ['autoembed-multi', 'hindi-smashystream', 'vidnest', 'zxc-hindi', 'primesrc'],
+  ta: ['autoembed-multi', 'vidnest', 'zxc-tamil'],
+  te: ['autoembed-multi', 'vidnest', 'zxc-telugu'],
+  ml: ['autoembed-multi', 'vidnest'],
+  kn: ['autoembed-multi', 'vidnest'],
+  en: ['vidsrcpm', 'vidnest', 'primesrc', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', 'vidfast', 'vidfastvc'],
 };
 const DUB_LANGS = [
   { code: 'hi', label: 'Hindi (हिन्दी)' },
@@ -256,7 +256,10 @@ export default function Player({
   // third-party iframes can never open external ad tabs (e.g. yourbestplace.top)
   // in either browser or installed PWA app.
   const sniffsCage = findProvider(server)?.sandboxOk === false;
-  const cage = blockPopups && source.kind === 'embed' && !cageOff;
+  // Cage all compatible servers to kill pop-ups at browser level; hosts that
+  // actively block sandboxed iframes (e.g. ZXCStream Hindi Dub, VidLink, 2Embed)
+  // run uncaged so playback works while SW + window.open shields guard ads.
+  const cage = blockPopups && source.kind === 'embed' && !sniffsCage && !cageOff;
 
   /**
    * Anchor the scroll guard on the whole player block — not just the frame — so
@@ -806,7 +809,7 @@ export default function Player({
               })
               .map((p) => {
                 const isCurrent = p.id === server;
-                const isMultiAudio = p.id === 'autoembed-multi' || p.id === 'hls-direct' || p.id === 'vidsrcpm' || p.id === 'smashy' || p.id === 'videasy';
+                const isMultiAudio = p.id === 'autoembed-multi' || p.id === 'vidnest' || p.id === 'hls-direct' || p.id === 'vidsrcpm' || p.id === 'smashy' || p.id === 'videasy';
                 const resolved = buildSource(p.id, { tmdbId, type, season, episode, youtubeKey }).provider;
                 const popsAds = blockPopups && resolved?.sandboxOk === false;
                 return (

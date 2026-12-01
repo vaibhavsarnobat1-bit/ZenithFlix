@@ -20,7 +20,6 @@ function unsupportedAudio(provider) {
       canSelect: false,
       reason: 'No verified audio-track API is connected for this iframe provider.',
     },
-    ...(provider.id === 'vidlink' ? { sandboxOk: false } : {}),
   };
 }
 
@@ -83,20 +82,15 @@ const FALLBACK = [
     patterns: { movie: 'https://www.2embed.cc/embed/{tmdbId}', tv: 'https://www.2embed.cc/embedtv/{tmdbId}?s={season}&e={episode}' },
   },
   {
-    id: '2embedskin', label: 'Server 4 · 2Embed Mirror', kind: 'embed', quality: 'up to 1080p', tier: 2,
-    blurb: 'Same fleet on a second domain — use when 2Embed rate-limits.',
-    patterns: { movie: 'https://www.2embed.skin/embed/{tmdbId}', tv: 'https://www.2embed.skin/embedtv/{tmdbId}?s={season}&e={episode}' },
-  },
-  {
-    id: 'autoembed', label: 'Server 5 · AutoEmbed', kind: 'embed', quality: 'up to 1080p', tier: 2,
-    blurb: 'Slow to paint on some networks.',
+    id: 'autoembed', label: 'Server 4 · AutoEmbed', kind: 'embed', quality: 'up to 1080p', tier: 2,
+    blurb: 'Embedded player on player.autoembed.co.',
     patterns: {
       movie: 'https://player.autoembed.co/embed/movie/{tmdbId}',
       tv: 'https://player.autoembed.co/embed/tv/{tmdbId}/{season}/{episode}',
     },
   },
   {
-    id: 'smashy', label: 'Server 6 · SmashyStream', kind: 'embed', quality: 'up to 1080p', tier: 2,
+    id: 'smashy', label: 'Server 5 · SmashyStream', kind: 'embed', quality: 'up to 1080p', tier: 2,
     blurb: 'Aggregator across several internal servers — strong on older prints.',
     patterns: {
       movie: 'https://player.smashystream.com/playere.php?tmdb={tmdbId}',
@@ -104,37 +98,37 @@ const FALLBACK = [
     },
   },
   {
-    id: 'vidfast', label: 'Server 7 · VidFast', kind: 'embed', quality: 'up to 4K', tier: 3, subs: true,
-    blurb: 'Only 4K advertiser we have — but the flakiest source API too.',
+    id: 'vidfast', label: 'Server 6 · VidFast', kind: 'embed', quality: 'up to 4K', tier: 3, subs: true,
+    blurb: 'Only 4K advertiser we have — use VidNest or PrimeSrc if it stalls.',
     patterns: { movie: 'https://vidfast.pro/movie/{tmdbId}?autoPlay=true', tv: 'https://vidfast.pro/tv/{tmdbId}/{season}/{episode}?autoPlay=true' },
   },
   {
-    id: 'videasy', label: 'Server 8 · Videasy', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
+    id: 'videasy', label: 'Server 7 · Videasy', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
     blurb: 'The engine behind VidSrc.pm on its own domain. Its menu picks subtitle language and source — a second route to a print.',
     patterns: { movie: 'https://player.videasy.net/movie/{tmdbId}', tv: 'https://player.videasy.net/tv/{tmdbId}/{season}/{episode}' },
   },
   {
-    id: 'vidfastvc', label: 'Server 9 · VidFast Mirror', kind: 'embed', quality: 'up to 4K', tier: 3, subs: true,
+    id: 'vidfastvc', label: 'Server 8 · VidFast Mirror', kind: 'embed', quality: 'up to 4K', tier: 3, subs: true,
     blurb: 'VidFast on its second domain — same 4K fleet, used when vidfast.pro rate-limits.',
     patterns: { movie: 'https://vidfast.vc/movie/{tmdbId}?autoPlay=true', tv: 'https://vidfast.vc/tv/{tmdbId}/{season}/{episode}?autoPlay=true' },
   },
-  // Probed live on 2026-11-29 — both passed HEAD 200, no X-Frame-Options, TLS valid.
+  // Probed live on 2026-12-01 — passed 200 OK, no XFO/CSP block, no sandbox sniff.
   {
-    id: 'frembed', label: 'Server 10 · Frembed', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'Frembed.pro — clean player, no sandbox detection, good fallback.',
-    patterns: { movie: 'https://frembed.pro/api/film.php?id={tmdbId}', tv: 'https://frembed.pro/api/serie.php?id={tmdbId}&sa={season}&epi={episode}' },
+    id: 'vidnest', label: 'Server 9 · VidNest (Multi-Audio)', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
+    blurb: 'Fast multi-audio & Hindi-friendly player with built-in server/audio switcher and sandbox support.',
+    patterns: { movie: 'https://vidnest.fun/movie/{tmdbId}', tv: 'https://vidnest.fun/tv/{tmdbId}/{season}/{episode}' },
   },
   {
-    id: 'enjoytown', label: 'Server 11 · EnjoyTown', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'EnjoyTown — lightweight Netlify-hosted player, good uptime, sandbox-safe.',
-    patterns: { movie: 'https://enjoytown.netlify.app/movie/{tmdbId}', tv: 'https://enjoytown.netlify.app/tv/{tmdbId}/{season}/{episode}' },
+    id: 'primesrc', label: 'Server 10 · PrimeSrc', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
+    blurb: 'Reliable multi-source aggregator fallback with sandbox support.',
+    patterns: { movie: 'https://primesrc.me/embed/movie?tmdb={tmdbId}', tv: 'https://primesrc.me/embed/tv?tmdb={tmdbId}&season={season}&episode={episode}' },
   },
 ].map(unsupportedAudio);
 
-const FALLBACK_ORDER = ['autoembed-multi', 'hindi-smashystream', 'zxc-hindi', 'vidsrcpm', 'vidlink', 'videasy', 'autoembed', 'frembed', 'enjoytown', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'];
+const FALLBACK_ORDER = ['autoembed-multi', 'vidnest', 'hindi-smashystream', 'zxc-hindi', 'vidsrcpm', 'primesrc', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', 'vidfast', 'vidfastvc'];
 
-// Only hosts that literally refuse to run if sandboxed (2Embed ships an overlay)
-const CAGE_SNIFFERS = ['2embed', '2embedskin'];
+// Hosts that detect iframe sandbox and show a wall instead of playing.
+const CAGE_SNIFFERS = ['zxc-hindi', 'zxc-tamil', 'zxc-telugu', 'vidlink', 'autoembed', '2embed'];
 for (const p of FALLBACK) {
   if (p.kind === 'embed') p.sandboxOk = !CAGE_SNIFFERS.includes(p.id);
 }

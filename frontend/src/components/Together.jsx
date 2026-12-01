@@ -54,16 +54,17 @@ export function TogetherPanel({ open, onClose, label, type, season, episode, ser
       {open && (
         <>
           <motion.div key="scrim" variants={scrim} initial="hidden" animate="show" exit="hide" onClick={onClose} className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-[3px]" />
-          <motion.div
-            key="panel"
-            initial={{ opacity: 0, y: 24, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.98 }}
-            transition={spring.sheet}
-            role="dialog"
-            aria-label="Watch together"
-            className="fixed left-1/2 top-1/2 z-[90] w-[calc(100vw-24px)] max-w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 bg-surface p-4 shadow-cinema sm:p-5"
-          >
+          <div className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4">
+            <motion.div
+              key="panel"
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 16, scale: 0.98 }}
+              transition={spring.sheet}
+              role="dialog"
+              aria-label="Watch together"
+              className="pointer-events-auto max-h-[90dvh] w-full max-w-[460px] overflow-y-auto rounded-2xl border border-white/10 bg-surface p-4 shadow-cinema sm:p-5"
+            >
             <div className="mb-3 flex items-start gap-3">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-secondary/20 text-secondary">
                 <Users className="h-4 w-4" />
@@ -167,7 +168,8 @@ export function TogetherPanel({ open, onClose, label, type, season, episode, ser
                 Leave this session
               </button>
             )}
-          </motion.div>
+            </motion.div>
+          </div>
         </>
       )}
     </AnimatePresence>

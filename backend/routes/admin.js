@@ -605,14 +605,15 @@ router.post('/settings/cache/clear', requireRole('SUPER_ADMIN'), async (req, res
 // Dubbing languages supported per provider (derived from patterns)
 const DUBBING_MAP = {
   'autoembed-multi':    ['Hindi', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
+  'vidnest':            ['Hindi', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
   'hindi-smashystream': ['Hindi'],
   'zxc-hindi':          ['Hindi'],
   'zxc-tamil':          ['Tamil'],
   'zxc-telugu':         ['Telugu'],
+  'primesrc':           ['Hindi'],
   'hls-direct':         ['EN', 'DE', 'IT', 'FR', 'ES'],
-  'vidlink': [], 'vidsrcpm': [], '2embed': [], '2embedskin': [],
+  'vidlink': [], 'vidsrcpm': [], '2embed': [],
   'autoembed': [], 'smashy': [], 'vidfast': [], 'videasy': [], 'vidfastvc': [], 'trailer': [],
-  'frembed': [], 'enjoytown': [],
 };
 
 // Known issues / warnings per provider
@@ -620,7 +621,7 @@ const KNOWN_ISSUES_MAP = {
   'vidfast':    'Flaky upstream API — errors ~30% of requests. Only 4K source.',
   'vidfastvc':  'Mirror of VidFast — same flakiness. Use as fallback.',
   '2embed':     'Sandbox detection: iframe runs uncaged (no pop-up guard).',
-  '2embedskin': 'Sandbox detection: iframe runs uncaged.',
+  'autoembed':  'Sandbox detection: iframe runs uncaged (no pop-up guard).',
   'vidlink':    'Sandbox detection: iframe runs uncaged.',
   'zxc-hindi':  'Sandbox detection: iframe runs uncaged. No audio-track API.',
   'zxc-tamil':  'Sandbox detection: iframe runs uncaged.',

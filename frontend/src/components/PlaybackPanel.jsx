@@ -6,12 +6,12 @@ import { languageName } from '../lib/providers';
 
 const DUB_SERVER_MAP = {
   // autoembed-hindi / autoembed-nitro were nxsha.space twice more; folded.
-  hi: ['autoembed-multi', 'hindi-smashystream', 'zxc-hindi'],
-  ta: ['autoembed-multi', 'zxc-tamil'],
-  te: ['autoembed-multi', 'zxc-telugu'],
-  ml: ['autoembed-multi'],
-  kn: ['autoembed-multi'],
-  en: ['vidlink', 'vidsrcpm', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'],
+  hi: ['autoembed-multi', 'hindi-smashystream', 'vidnest', 'zxc-hindi', 'primesrc'],
+  ta: ['autoembed-multi', 'vidnest', 'zxc-tamil'],
+  te: ['autoembed-multi', 'vidnest', 'zxc-telugu'],
+  ml: ['autoembed-multi', 'vidnest'],
+  kn: ['autoembed-multi', 'vidnest'],
+  en: ['vidsrcpm', 'vidnest', 'primesrc', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', 'vidfast', 'vidfastvc'],
 };
 
 const PANEL_LANGS = [

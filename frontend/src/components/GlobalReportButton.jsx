@@ -62,7 +62,7 @@ export default function GlobalReportButton() {
         type="button"
         onClick={() => { setOpen(true); setError(''); setDone(false); }}
         title="Report an issue on this page"
-        className="fixed bottom-4 right-4 z-[80] flex items-center gap-1.5 rounded-full border border-white/15 bg-black/80 px-3.5 py-2 text-xs font-bold text-textSub shadow-cinema backdrop-blur-xl transition hover:border-primary/50 hover:bg-primary/20 hover:text-white"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[80] flex items-center gap-1.5 rounded-full border border-white/15 bg-black/80 px-3.5 py-2 text-xs font-bold text-textSub shadow-cinema backdrop-blur-xl transition hover:border-primary/50 hover:bg-primary/20 hover:text-white"
       >
         <Flag className="h-3.5 w-3.5 text-primaryLight" />
         <span className="hidden sm:inline">Report Issue</span>
@@ -70,7 +70,7 @@ export default function GlobalReportButton() {
 
       {open && (
         <div className="fixed inset-0 z-[120] grid place-items-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[#11111a] p-6 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-white/10 bg-[#11111a] p-5 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/20 text-primaryLight">

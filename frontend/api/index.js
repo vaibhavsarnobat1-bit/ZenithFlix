@@ -413,26 +413,18 @@ const PROVIDERS = [
     sandboxOk: false,
     patterns: { movie: 'https://www.2embed.cc/embed/{tmdbId}', tv: 'https://www.2embed.cc/embedtv/{tmdbId}?s={season}&e={episode}' },
   }),
-  P('2embedskin', 'Server 4 · 2Embed Mirror', {
-    kind: 'embed',
-    blurb: 'Same fleet on a second domain — use when 2Embed rate-limits.',
-    quality: 'up to 1080p',
-    tier: 2,
-    sandboxOk: false,
-    patterns: { movie: 'https://www.2embed.skin/embed/{tmdbId}', tv: 'https://www.2embed.skin/embedtv/{tmdbId}?s={season}&e={episode}' },
-  }),
-  P('autoembed', 'Server 5 · AutoEmbed', {
+  P('autoembed', 'Server 4 · AutoEmbed', {
     kind: 'embed',
     blurb: 'Embedded player on player.autoembed.co.',
     quality: 'up to 1080p',
     tier: 2,
-    sandboxOk: true,
+    sandboxOk: false,
     patterns: {
       movie: 'https://player.autoembed.co/embed/movie/{tmdbId}',
       tv: 'https://player.autoembed.co/embed/tv/{tmdbId}/{season}/{episode}',
     },
   }),
-  P('smashy', 'Server 6 · SmashyStream', {
+  P('smashy', 'Server 5 · SmashyStream', {
     kind: 'embed',
     blurb: 'Aggregator across several internal servers — strong on older prints.',
     quality: 'up to 1080p',
@@ -443,16 +435,16 @@ const PROVIDERS = [
       tv: 'https://player.smashystream.com/playere.php?tmdb={tmdbId}&season={season}&episode={episode}',
     },
   }),
-  P('vidfast', 'Server 7 · VidFast', {
+  P('vidfast', 'Server 6 · VidFast', {
     kind: 'embed',
-    blurb: 'Only 4K advertiser we have — but the flakiest source API too.',
+    blurb: 'Only 4K advertiser we have — use VidNest or PrimeSrc if it stalls.',
     quality: 'up to 4K',
     tier: 3,
     subs: true,
     sandboxOk: true,
     patterns: { movie: 'https://vidfast.pro/movie/{tmdbId}?autoPlay=true', tv: 'https://vidfast.pro/tv/{tmdbId}/{season}/{episode}?autoPlay=true' },
   }),
-  P('videasy', 'Server 8 · Videasy', {
+  P('videasy', 'Server 7 · Videasy', {
     kind: 'embed',
     blurb: 'The engine behind VidSrc.pm on its own domain. Its menu picks subtitle language and source — a second route to a print.',
     quality: 'up to 1080p',
@@ -461,7 +453,7 @@ const PROVIDERS = [
     sandboxOk: true,
     patterns: { movie: 'https://player.videasy.net/movie/{tmdbId}', tv: 'https://player.videasy.net/tv/{tmdbId}/{season}/{episode}' },
   }),
-  P('vidfastvc', 'Server 9 · VidFast Mirror', {
+  P('vidfastvc', 'Server 8 · VidFast Mirror', {
     kind: 'embed',
     blurb: 'VidFast on its second domain — same 4K fleet, used when vidfast.pro rate-limits.',
     quality: 'up to 4K',
@@ -470,9 +462,27 @@ const PROVIDERS = [
     sandboxOk: true,
     patterns: { movie: 'https://vidfast.vc/movie/{tmdbId}?autoPlay=true', tv: 'https://vidfast.vc/tv/{tmdbId}/{season}/{episode}?autoPlay=true' },
   }),
+  P('vidnest', 'Server 9 · VidNest (Multi-Audio)', {
+    kind: 'embed',
+    blurb: 'Fast multi-audio & Hindi-friendly player with built-in server/audio switcher and sandbox support.',
+    quality: 'up to 1080p',
+    tier: 2,
+    subs: true,
+    sandboxOk: true,
+    patterns: { movie: 'https://vidnest.fun/movie/{tmdbId}', tv: 'https://vidnest.fun/tv/{tmdbId}/{season}/{episode}' },
+  }),
+  P('primesrc', 'Server 10 · PrimeSrc', {
+    kind: 'embed',
+    blurb: 'Reliable multi-source aggregator fallback with sandbox support.',
+    quality: 'up to 1080p',
+    tier: 2,
+    subs: true,
+    sandboxOk: true,
+    patterns: { movie: 'https://primesrc.me/embed/movie?tmdb={tmdbId}', tv: 'https://primesrc.me/embed/tv?tmdb={tmdbId}&season={season}&episode={episode}' },
+  }),
 ];
 
-const FALLBACK_ORDER = ['autoembed-multi', 'zxc-hindi', 'hindi-smashystream', 'vidsrcpm', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', '2embedskin', 'vidfast', 'vidfastvc'];
+const FALLBACK_ORDER = ['autoembed-multi', 'vidnest', 'hindi-smashystream', 'zxc-hindi', 'vidsrcpm', 'primesrc', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', 'vidfast', 'vidfastvc'];
 
 /* ──────────────────────────────────────────────────────────────
    Embed-host reachability — mirror of GET /api/proxy/health

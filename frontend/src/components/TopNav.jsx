@@ -251,7 +251,7 @@ export default function TopNav() {
       initial={{ y: -34, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ ...spring.soft, delay: 0.05 }}
-      className={`fixed inset-x-0 top-0 z-[90] transition-all duration-300 ease-cinema ${
+      className={`fixed inset-x-0 top-0 z-[90] pt-[env(safe-area-inset-top)] transition-all duration-300 ease-cinema ${
         solid || onWatch ? 'glass-dark border-b border-white/[0.07]' : 'bg-gradient-to-b from-black/85 via-black/35 to-transparent'
       }`}
     >
