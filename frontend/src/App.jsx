@@ -70,36 +70,63 @@ function Page({ children, className = '', scope }) {
  */
 const AD_BLOCK_HOSTS = new Set([
   'yourbestplace.top', 'pulsevideo.net', 'pulsevideo.cc', 'pulsevideo.tv',
-  'doubleclick.net', 'googlesyndication.com', 'adsterra.com', 'exoclick.com',
-  'propellerads.com', 'popcash.net', 'popads.net', 'monetag.com', 'ad-maven.com',
+  'createlouisville.org', 'abovedomains.com', 'al5sm.com', 'acscdn.com',
+  'dtscout.com', 'pemsrv.com', 'magsrv.com', 'tsyndicate.com', 'realsrv.com',
+  'wpadmngr.com', 'twinrdengine.com', 'bebi.com', 'adsco.re', 'bmf24.com',
+  'a-ads.com', 'popunderjs.com', 'onclkds.com', 'doubleclick.net',
+  'googlesyndication.com', 'adsterra.com', 'exoclick.com', 'propellerads.com',
+  'popcash.net', 'popads.net', 'monetag.com', 'ad-maven.com', 'admaven.com',
   'onclickbright.com', 'onclickalgo.com', 'adsrvr.org', 'trafficfactory.biz',
   'trafficjunky.com', 'galaksion.com', 'yllix.com', 'bidvertiser.com',
 ]);
-const AD_BLOCK_TLDS = new Set(['top','cfd','qpon','sbs','loan','buzz','bar','cam','bid','faith','racing','review','trade','win','icu','cyou']);
+const AD_BLOCK_TLDS = new Set(['top','cfd','qpon','sbs','loan','buzz','bar','cam','bid','faith','racing','review','trade','win','icu','cyou','click','rest','work','date','webcam','monster']);
+const SAFE_POPUP_HOSTS = ['youtube.com', 'youtu.be', 'themoviedb.org', 'vercel.app', 'zenithflix'];
 
 function isAdUrl(urlStr) {
   try {
     const u = new URL(urlStr, window.location.href);
     const host = u.hostname.toLowerCase();
+    if (host === window.location.hostname.toLowerCase()) return false;
     if (AD_BLOCK_HOSTS.has(host)) return true;
     for (const d of AD_BLOCK_HOSTS) if (host.endsWith('.' + d)) return true;
     const tld = host.split('.').pop();
     if (tld && AD_BLOCK_TLDS.has(tld)) return true;
-    if (['popunder','popads','clickunder','yourbestplace','pulsevideo'].some((kw) => urlStr.toLowerCase().includes(kw))) return true;
+    if (['popunder','popads','clickunder','yourbestplace','pulsevideo','adsterra','propeller','exoclick','monetag'].some((kw) => urlStr.toLowerCase().includes(kw))) return true;
     return false;
   } catch { return false; }
 }
 
-// Override window.open once at startup — catches frame-initiated popups
+function isSafeExternalPopup(urlStr) {
+  try {
+    const u = new URL(urlStr, window.location.href);
+    const host = u.hostname.toLowerCase();
+    if (host === window.location.hostname.toLowerCase()) return true;
+    return SAFE_POPUP_HOSTS.some((safe) => host === safe || host.endsWith('.' + safe));
+  } catch { return false; }
+}
+
+// Override window.open + capture target=_blank clicks once at startup
 (function installPopupShield() {
+  if (typeof window === 'undefined') return;
   const _open = window.open.bind(window);
   window.open = function(url, ...rest) {
-    if (url && isAdUrl(String(url))) {
+    const s = url ? String(url) : '';
+    const onPlayerRoute = /^\/(watch|room)/.test(window.location.pathname);
+    if ((s && isAdUrl(s)) || (onPlayerRoute && !isSafeExternalPopup(s))) {
       console.warn('[ZenithFlix Ad-Shield] Blocked popup:', url);
       return null;
     }
     return _open(url, ...rest);
   };
+  document.addEventListener('click', (e) => {
+    const a = e.target?.closest?.('a[href]');
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    if (a.target === '_blank' && isAdUrl(href)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
 })();
 
 /** Ambient 3D aurora — slow-depth orbs floating behind every screen. */

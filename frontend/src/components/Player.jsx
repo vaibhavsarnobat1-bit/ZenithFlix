@@ -38,14 +38,13 @@ const DEFAULT_QUALITY = 'auto';
 
 /** Dub shortcuts map to embed hosts that request the language via URL param. */
 const DUB_SERVER = {
-  // One entry per host: autoembed-hindi/autoembed-nitro were the same
-  // nxsha.space player, now folded into autoembed-multi.
-  hi: ['autoembed-multi', 'hindi-smashystream', 'vidnest', 'zxc-hindi', 'primesrc'],
-  ta: ['autoembed-multi', 'vidnest', 'zxc-tamil'],
-  te: ['autoembed-multi', 'vidnest', 'zxc-telugu'],
-  ml: ['autoembed-multi', 'vidnest'],
-  kn: ['autoembed-multi', 'vidnest'],
-  en: ['vidsrcpm', 'vidnest', 'primesrc', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', 'vidfast', 'vidfastvc'],
+  // Caged ad-free multi-audio servers lead; uncaged fallbacks stay at end.
+  hi: ['autoembed-multi', '111movies-hindi', 'hindi-smashystream', 'vidnest', 'embedmaster', 'mapple', 'primesrc', 'zxc-hindi'],
+  ta: ['autoembed-multi', 'vidnest', 'embedmaster', 'mapple', 'zxc-tamil'],
+  te: ['autoembed-multi', 'vidnest', 'embedmaster', 'mapple', 'zxc-telugu'],
+  ml: ['autoembed-multi', 'vidnest', 'mapple'],
+  kn: ['autoembed-multi', 'vidnest', 'mapple'],
+  en: ['vidsrcpm', '111movies', 'vidsrcsu', 'vidnest', 'embedmaster', 'mapple', 'primesrc', 'vidfastin', 'videasy', 'smashy', 'vidfast', 'vidfastvc', 'vidlink', 'autoembed', 'vidrock', 'vidapi', '2embed'],
 };
 const DUB_LANGS = [
   { code: 'hi', label: 'Hindi (हिन्दी)' },
@@ -809,7 +808,7 @@ export default function Player({
               })
               .map((p) => {
                 const isCurrent = p.id === server;
-                const isMultiAudio = p.id === 'autoembed-multi' || p.id === 'vidnest' || p.id === 'hls-direct' || p.id === 'vidsrcpm' || p.id === 'smashy' || p.id === 'videasy';
+                const isMultiAudio = ['autoembed-multi', '111movies-hindi', 'hindi-smashystream', 'vidnest', 'embedmaster', 'mapple', 'hls-direct', 'vidsrcpm', 'smashy', 'videasy'].includes(p.id);
                 const resolved = buildSource(p.id, { tmdbId, type, season, episode, youtubeKey }).provider;
                 const popsAds = blockPopups && resolved?.sandboxOk === false;
                 return (

@@ -480,9 +480,85 @@ const PROVIDERS = [
     sandboxOk: true,
     patterns: { movie: 'https://primesrc.me/embed/movie?tmdb={tmdbId}', tv: 'https://primesrc.me/embed/tv?tmdb={tmdbId}&season={season}&episode={episode}' },
   }),
+  P('111movies-hindi', '⚡ Hindi Hub 2 · 111Movies Hindi', {
+    kind: 'embed',
+    blurb: '111Movies player with ?audio=hi priority and strict ad-free sandbox support.',
+    quality: 'up to 1080p',
+    tier: 2,
+    subs: true,
+    sandboxOk: true,
+    patterns: { movie: 'https://111movies.net/movie/{tmdbId}?audio=hi', tv: 'https://111movies.net/tv/{tmdbId}/{season}/{episode}?audio=hi' },
+  }),
+  P('embedmaster', '⚡ Hindi Hub 3 · EmbedMaster Multi', {
+    kind: 'embed',
+    blurb: 'EmbedMaster multi-source player with audio switcher and strict ad-free sandbox support.',
+    quality: 'up to 1080p',
+    tier: 2,
+    subs: true,
+    sandboxOk: true,
+    patterns: { movie: 'https://embedmaster.link/movie/{tmdbId}', tv: 'https://embedmaster.link/tv/{tmdbId}/{season}/{episode}' },
+  }),
+  P('mapple', '⚡ Hindi Hub 4 · MappleTV Multi', {
+    kind: 'embed',
+    blurb: 'MappleTV fast aggregator with multi-audio & sandbox support.',
+    quality: 'up to 1080p',
+    tier: 2,
+    subs: true,
+    sandboxOk: true,
+    patterns: { movie: 'https://mappletv.uk/watch/movie/{tmdbId}', tv: 'https://mappletv.uk/watch/tv/{tmdbId}-{season}-{episode}' },
+  }),
+  P('111movies', 'Server 11 · 111Movies', {
+    kind: 'embed',
+    blurb: 'Clean fast player with subtitles, multi-audio picker & sandbox support.',
+    quality: 'up to 1080p',
+    tier: 2,
+    subs: true,
+    sandboxOk: true,
+    patterns: { movie: 'https://111movies.net/movie/{tmdbId}', tv: 'https://111movies.net/tv/{tmdbId}/{season}/{episode}' },
+  }),
+  P('vidsrcsu', 'Server 12 · VidSrc.su', {
+    kind: 'embed',
+    blurb: 'Fast VidSrc mirror with multi-server sources and sandbox support.',
+    quality: 'up to 1080p',
+    tier: 2,
+    subs: true,
+    sandboxOk: true,
+    patterns: { movie: 'https://vidsrc.su/embed/movie/{tmdbId}', tv: 'https://vidsrc.su/embed/tv/{tmdbId}/{season}/{episode}' },
+  }),
+  P('vidfastin', 'Server 13 · VidFast India', {
+    kind: 'embed',
+    blurb: 'VidFast .in mirror (up to 4K) — fast routing with sandbox support.',
+    quality: 'up to 4K',
+    tier: 3,
+    subs: true,
+    sandboxOk: true,
+    patterns: { movie: 'https://vidfast.in/movie/{tmdbId}?autoPlay=true', tv: 'https://vidfast.in/tv/{tmdbId}/{season}/{episode}?autoPlay=true' },
+  }),
+  P('vidrock', 'Server 14 · VidRock', {
+    kind: 'embed',
+    blurb: 'Backup multi-source player (runs uncaged).',
+    quality: 'up to 1080p',
+    tier: 2,
+    subs: true,
+    sandboxOk: false,
+    patterns: { movie: 'https://vidrock.net/movie/{tmdbId}', tv: 'https://vidrock.net/tv/{tmdbId}/{season}/{episode}' },
+  }),
+  P('vidapi', 'Server 15 · VidAPI', {
+    kind: 'embed',
+    blurb: 'Backup aggregator player (runs uncaged).',
+    quality: 'up to 1080p',
+    tier: 2,
+    subs: true,
+    sandboxOk: false,
+    patterns: { movie: 'https://vidapi.xyz/embed/movie/{tmdbId}', tv: 'https://vidapi.xyz/embed/tv/{tmdbId}/{season}/{episode}' },
+  }),
 ];
 
-const FALLBACK_ORDER = ['autoembed-multi', 'vidnest', 'hindi-smashystream', 'zxc-hindi', 'vidsrcpm', 'primesrc', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', 'vidfast', 'vidfastvc'];
+const FALLBACK_ORDER = [
+  'autoembed-multi', '111movies-hindi', 'hindi-smashystream', 'vidnest', 'embedmaster', 'mapple',
+  'vidsrcpm', '111movies', 'vidsrcsu', 'primesrc', 'vidfastin', 'videasy', 'smashy', 'vidfast', 'vidfastvc',
+  'zxc-hindi', 'vidlink', 'autoembed', 'vidrock', 'vidapi', '2embed',
+];
 
 /* ──────────────────────────────────────────────────────────────
    Embed-host reachability — mirror of GET /api/proxy/health

@@ -5,13 +5,12 @@ import { scrim, spring } from '../lib/motion';
 import { languageName } from '../lib/providers';
 
 const DUB_SERVER_MAP = {
-  // autoembed-hindi / autoembed-nitro were nxsha.space twice more; folded.
-  hi: ['autoembed-multi', 'hindi-smashystream', 'vidnest', 'zxc-hindi', 'primesrc'],
-  ta: ['autoembed-multi', 'vidnest', 'zxc-tamil'],
-  te: ['autoembed-multi', 'vidnest', 'zxc-telugu'],
-  ml: ['autoembed-multi', 'vidnest'],
-  kn: ['autoembed-multi', 'vidnest'],
-  en: ['vidsrcpm', 'vidnest', 'primesrc', 'vidlink', 'videasy', 'autoembed', 'smashy', '2embed', 'vidfast', 'vidfastvc'],
+  hi: ['autoembed-multi', '111movies-hindi', 'hindi-smashystream', 'vidnest', 'embedmaster', 'mapple', 'primesrc', 'zxc-hindi'],
+  ta: ['autoembed-multi', 'vidnest', 'embedmaster', 'mapple', 'zxc-tamil'],
+  te: ['autoembed-multi', 'vidnest', 'embedmaster', 'mapple', 'zxc-telugu'],
+  ml: ['autoembed-multi', 'vidnest', 'mapple'],
+  kn: ['autoembed-multi', 'vidnest', 'mapple'],
+  en: ['vidsrcpm', '111movies', 'vidsrcsu', 'vidnest', 'embedmaster', 'mapple', 'primesrc', 'vidfastin', 'videasy', 'smashy', 'vidfast', 'vidfastvc', 'vidlink', 'autoembed', 'vidrock', 'vidapi', '2embed'],
 };
 
 const PANEL_LANGS = [
@@ -73,7 +72,7 @@ export default function PlaybackPanel({
   const metadata = dubs?.kind === 'title-language-metadata' ? dubs : null;
   const cageNote = (p) => {
     if (!blockPopups) return 'Pop-ups allowed · ';
-    return p.sandboxOk ? 'Sandbox enabled when compatible · ' : 'No sandbox compatibility · ';
+    return p.sandboxOk ? 'Ad-Free Caged · ' : 'Uncaged (may pop ads) · ';
   };
 
   return (
@@ -182,6 +181,7 @@ export default function PlaybackPanel({
                     const allowed = DUB_SERVER_MAP[panelLang];
                     return allowed ? allowed.includes(p.id) : true;
                   })
+                  .sort((a, b) => Number(Boolean(b.sandboxOk)) - Number(Boolean(a.sandboxOk)))
                   .map((p) => {
                     const verdict = health?.servers?.[p.id];
                     const dead = verdict?.ok === false;
