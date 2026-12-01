@@ -134,8 +134,8 @@ export default function TopNav() {
 
   useEffect(() => {
     const away = (e) => profileRef.current && !profileRef.current.contains(e.target) && setProfileOpen(false);
-    document.addEventListener('mousedown', away);
-    return () => document.removeEventListener('mousedown', away);
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
   }, []);
 
   const handleInstallApp = async () => {

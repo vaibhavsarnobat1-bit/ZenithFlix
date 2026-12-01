@@ -146,9 +146,9 @@ export default function Billboard({ seeds, onOpen }) {
       {/* scrims — the text side stays readable over any artwork */}
       <motion.div
         style={{ x: scrimShift }}
-        className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/55 to-transparent md:via-black/40"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/95 via-black/55 to-transparent md:via-black/40"
       />
-      <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-background via-background/85 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-background via-background/85 to-transparent" />
 
       {/* content */}
       <div className="relative z-10 flex min-h-[78vh] flex-col justify-end px-[4vw] pb-14 pt-28 sm:justify-center sm:pb-24">

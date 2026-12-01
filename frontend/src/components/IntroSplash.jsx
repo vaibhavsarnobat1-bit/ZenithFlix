@@ -35,20 +35,22 @@ export default function IntroSplash() {
       return () => clearTimeout(t);
     }
     if (phase === 'exit') {
+      try { sessionStorage.setItem(SEEN_KEY, '1'); } catch {}
       const t = setTimeout(() => setPhase('gone'), reduce ? 150 : EXIT_MS);
       return () => clearTimeout(t);
     }
     return undefined;
   }, [phase, reduce]);
 
-  /* lock scroll while the curtain is up */
+  /* lock scroll only while the solid curtain is up; release immediately on exit */
   useEffect(() => {
-    if (phase === 'enter' || phase === 'exit') {
+    if (phase === 'enter') {
       document.body.style.overflow = 'hidden';
       return () => {
         document.body.style.overflow = '';
       };
     }
+    document.body.style.overflow = '';
     return undefined;
   }, [phase]);
 

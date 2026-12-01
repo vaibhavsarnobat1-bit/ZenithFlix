@@ -54,14 +54,18 @@ export function TitleCard({ title, index = 0, variant = 'poster', progress, onOp
 
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className="scene group relative w-[clamp(140px,17vw,190px)] flex-shrink-0 snap-start"
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && setHovered(false)}
+      className="group relative w-[clamp(140px,17vw,190px)] flex-shrink-0 snap-start"
     >
       <motion.div
         onClick={open}
-        {...tiltCard}
-        className={`depth-frame relative overflow-hidden rounded-xl border bg-surface shadow-card transition-colors duration-300 ${
+        whileTap={{ scale: 0.97 }}
+        transition={spring.snappy}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(e)}
+        className={`depth-frame relative cursor-pointer select-none overflow-hidden rounded-xl border bg-surface shadow-card transition-colors duration-300 ${
           hovered ? 'border-primary/45 shadow-lift' : 'border-white/[0.06]'
         } ${variant === 'landscape' ? 'aspect-video' : 'aspect-[2/3]'}`}
       >
@@ -263,7 +267,8 @@ export default function Row({
         <motion.div
           animate={controls}
           ref={scroller}
-          className="no-scrollbar flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth px-[4vw] pb-2 pt-1"
+          style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
+          className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto scroll-smooth px-[4vw] pb-2 pt-1 sm:snap-mandatory"
         >
           {loading
             ? Array.from({ length: 8 }).map((_, i) => (

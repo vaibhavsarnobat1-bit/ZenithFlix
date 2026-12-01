@@ -40,17 +40,17 @@ function RouteSkeleton() {
   );
 }
 
-/** Route-level transition: soft crossfade + lift, disabled when the user asks for less motion. */
+/** Route-level transition: opacity crossfade without CSS transform so fixed modals & touch scrolling work cleanly on iOS/Android. */
 function Page({ children, className = '', scope }) {
   const safe = useMotionSafe();
   const wrapped = <ErrorBoundary scope={scope}>{children}</ErrorBoundary>;
   if (safe) return <div className={className}>{wrapped}</div>;
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, rotateX: 5 }}
-      animate={{ opacity: 1, y: 0, rotateX: 0 }}
-      exit={{ opacity: 0, y: -8, rotateX: -4 }}
-      transition={{ ...spring.soft, duration: 0.34, transformPerspective: 1000 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.22 }}
       className={className}
     >
       {wrapped}
