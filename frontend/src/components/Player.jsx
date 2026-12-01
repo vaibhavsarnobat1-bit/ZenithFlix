@@ -312,16 +312,22 @@ export default function Player({
        * guard stops filtering and only sorts, because "no server could start this
        * title" is a worse outcome than an ad.
        */
+      const cur = fromId || server;
+      const activeLang = SERVER_DUB[cur] || 'hi';
+      const preferredIds = DUB_SERVER[activeLang] || [];
       const cageOk = (id) => Boolean(findProvider(id)?.sandboxOk);
       const caged = blockPopups ? qualityRing.filter(cageOk) : qualityRing;
       const ring = caged.length >= 2 ? caged : qualityRing;
       const proven = (health?.working || []).filter((id) => ring.includes(id) && !dead(id));
       const rest = ring.filter((id) => !dead(id) && !proven.includes(id));
-      // Prefer configured sandbox compatibility and advertised HD ceilings,
-      // preserving the reachability ordering inside each group.
-      const score = (id) => Number(meets(id)) + (blockPopups && cageOk(id) ? 0.5 : 0);
+      // Keep auto-switching inside the active language (Hindi -> Hindi, English -> English)
+      // before ever crossing to another language, while still prioritizing caged servers.
+      const score = (id) => {
+        const langIdx = preferredIds.indexOf(id);
+        const sameLang = langIdx !== -1 ? 10 + (preferredIds.length - langIdx) * 0.01 : 0;
+        return sameLang + Number(meets(id)) + (blockPopups && cageOk(id) ? 0.5 : 0);
+      };
       const order = [...proven, ...rest].sort((a, b) => score(b) - score(a));
-      const cur = fromId || server;
       const at = order.indexOf(cur);
       // Rotate beyond the current server; exhausted history offers explicit
       // retry rather than endlessly bouncing between the same two hosts.
@@ -355,7 +361,12 @@ export default function Player({
       setFailed(true);
       return;
     }
-    if (!advance(server)) setFailed(true);
+    const nextId = advance(server);
+    if (nextId) {
+      toast(`Switched to ${findProvider(nextId)?.label || nextId}`);
+    } else {
+      setFailed(true);
+    }
   }, [advance, serverRing, server, triedIds]);
 
   // Only explicit subtitle/guard preference changes may reroute the current
@@ -452,21 +463,42 @@ export default function Player({
       if (!readyRef.current) {
         if (startBy.current && now > startBy.current) {
           startBy.current = 0;
-          // Never drop the pop-up cage automatically — advance to the next caged server instead.
-          if (!advance()) setFailed(true);
+          // Auto-switch to the next working server (same language first)
+          const nextId = advance();
+          if (nextId) {
+            const nextP = findProvider(nextId);
+            toast(`Server stalled — auto-switched to ${nextP?.label || nextId}`);
+          } else {
+            setFailed(true);
+          }
         }
         return;
       }
       if (!nudged.current && silentBy.current && now > silentBy.current) {
         nudged.current = true;
-        // A cross-origin frame never reports playback, so this is only ever a
-        // prompt for the viewer — the cage stays. Dropping it here would undo
-        // the pop-up guard on every server, because silence is the normal state.
+        // A cross-origin frame never reports playback, so show a quick 1-tap switch
+        // bar if audio is wrong or video isn't playing.
         setNudge(true);
       }
     }, 1000);
-    return () => clearInterval(tick);
-  }, [follow, advance, cage]);
+    // Also listen for explicit player error postMessages from cooperative embed hosts
+    const onMsg = (e) => {
+      if (follow || !e?.data || !source.url?.startsWith(e.origin)) return;
+      const payload = typeof e.data === 'string' ? e.data : JSON.stringify(e.data);
+      if (/"(?:event|type)"\s*:\s*"error"|"fatal"\s*:\s*true/i.test(payload)) {
+        const nextId = advance();
+        if (nextId) {
+          const nextP = findProvider(nextId);
+          toast(`Stream error reported — switched to ${nextP?.label || nextId}`);
+        }
+      }
+    };
+    window.addEventListener('message', onMsg);
+    return () => {
+      clearInterval(tick);
+      window.removeEventListener('message', onMsg);
+    };
+  }, [follow, advance, cage, source.url]);
 
 
   useEffect(() => {
@@ -635,6 +667,7 @@ export default function Player({
 
   const pick = (id) => {
     setServer(id);
+    if (SERVER_DUB[id]) setSelectedCategory(SERVER_DUB[id]);
     setTriedIds((t) => [...new Set([...t, id])]);
     setPreferredServer(id);
     onProviderChange?.(id);
@@ -834,6 +867,22 @@ export default function Player({
               })}
           </div>
         )}
+        {!follow && source.kind === 'embed' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-1.5 text-[11px] text-textSub">
+            <span className="truncate">
+              Playing: <strong className="text-white">{active?.label || server}</strong>
+              {nudge ? ' · Wrong language or not playing?' : ''}
+            </span>
+            <button
+              type="button"
+              onClick={switchServer}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-primary/45 bg-primary/15 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-primary/25"
+            >
+              <SkipForward className="h-3 w-3" />
+              {currentDub === 'hi' ? 'Next Hindi Server' : currentDub === 'en' ? 'Next English Server' : 'Next Server'}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* dub notice removed */}
@@ -975,7 +1024,16 @@ export default function Player({
                 setReady(true);
                 setFailed(false);
               }}
-              onError={() => setFailed(true)}
+              onError={() => {
+                if (!follow) {
+                  const nextId = advance();
+                  if (nextId) {
+                    toast(`Server failed — switched to ${findProvider(nextId)?.label || nextId}`);
+                    return;
+                  }
+                }
+                setFailed(true);
+              }}
               allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
               allowFullScreen
               referrerPolicy="origin-when-cross-origin"
