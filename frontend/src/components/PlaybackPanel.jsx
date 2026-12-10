@@ -5,12 +5,12 @@ import { scrim, spring } from '../lib/motion';
 import { languageName } from '../lib/providers';
 
 const DUB_SERVER_MAP = {
-  hi: ['autoembed-multi', '111movies-hindi', 'hindi-smashystream', 'vidnest', 'embedmaster', 'mapple', 'primesrc', 'zxc-hindi'],
-  ta: ['autoembed-multi', 'vidnest', 'embedmaster', 'mapple', 'zxc-tamil'],
-  te: ['autoembed-multi', 'vidnest', 'embedmaster', 'mapple', 'zxc-telugu'],
-  ml: ['autoembed-multi', 'vidnest', 'mapple'],
-  kn: ['autoembed-multi', 'vidnest', 'mapple'],
-  en: ['vidsrcpm', '111movies', 'vidsrcsu', 'vidnest', 'embedmaster', 'mapple', 'primesrc', 'vidfastin', 'videasy', 'smashy', 'vidfast', 'vidfastvc', 'vidlink', 'autoembed', 'vidrock', 'vidapi', '2embed'],
+  hi: ['hindi-smashystream', 'vidnest', 'primesrc', 'zxc-hindi', 'mapple', 'autoembed-multi', '111movies-hindi', 'embedmaster'],
+  ta: ['vidnest', 'primesrc', 'mapple', 'autoembed-multi', 'embedmaster', 'zxc-tamil'],
+  te: ['vidnest', 'primesrc', 'mapple', 'autoembed-multi', 'embedmaster', 'zxc-telugu'],
+  ml: ['vidnest', 'primesrc', 'mapple', 'autoembed-multi'],
+  kn: ['vidnest', 'primesrc', 'mapple', 'autoembed-multi'],
+  en: ['vidnest', 'primesrc', 'vidsrcpm', 'smashy', 'vidlink', 'autoembed', '2embed', 'mapple', '111movies', 'vidsrcsu', 'vidfastin', 'videasy', 'vidfast', 'vidfastvc', 'vidrock', 'vidapi', 'embedmaster'],
 };
 
 const PANEL_LANGS = [

@@ -11,7 +11,8 @@ import { spring, stagger } from '../lib/motion';
 import { Badge, Spinner, toast } from './ui';
 import PlaybackPanel from './PlaybackPanel';
 
-const STARTUP_BUDGET_MS = 12000;
+const STARTUP_BUDGET_MS = 16000;
+const FRAME_REVEAL_MS = 2600;
 const YT_REASON = {
   2: 'the trailer id was malformed',
   5: 'the trailer is not playable in this player',
@@ -39,12 +40,12 @@ const DEFAULT_QUALITY = 'auto';
 /** Dub shortcuts map to embed hosts that request the language via URL param. */
 const DUB_SERVER = {
   // Caged ad-free multi-audio servers lead; uncaged fallbacks stay at end.
-  hi: ['autoembed-multi', '111movies-hindi', 'hindi-smashystream', 'vidnest', 'embedmaster', 'mapple', 'primesrc', 'zxc-hindi'],
-  ta: ['autoembed-multi', 'vidnest', 'embedmaster', 'mapple', 'zxc-tamil'],
-  te: ['autoembed-multi', 'vidnest', 'embedmaster', 'mapple', 'zxc-telugu'],
-  ml: ['autoembed-multi', 'vidnest', 'mapple'],
-  kn: ['autoembed-multi', 'vidnest', 'mapple'],
-  en: ['vidsrcpm', '111movies', 'vidsrcsu', 'vidnest', 'embedmaster', 'mapple', 'primesrc', 'vidfastin', 'videasy', 'smashy', 'vidfast', 'vidfastvc', 'vidlink', 'autoembed', 'vidrock', 'vidapi', '2embed'],
+  hi: ['hindi-smashystream', 'vidnest', 'primesrc', 'zxc-hindi', 'mapple', 'autoembed-multi', '111movies-hindi', 'embedmaster'],
+  ta: ['vidnest', 'primesrc', 'mapple', 'autoembed-multi', 'embedmaster', 'zxc-tamil'],
+  te: ['vidnest', 'primesrc', 'mapple', 'autoembed-multi', 'embedmaster', 'zxc-telugu'],
+  ml: ['vidnest', 'primesrc', 'mapple', 'autoembed-multi'],
+  kn: ['vidnest', 'primesrc', 'mapple', 'autoembed-multi'],
+  en: ['vidnest', 'primesrc', 'vidsrcpm', 'smashy', 'vidlink', 'autoembed', '2embed', 'mapple', '111movies', 'vidsrcsu', 'vidfastin', 'videasy', 'vidfast', 'vidfastvc', 'vidrock', 'vidapi', 'embedmaster'],
 };
 const DUB_LANGS = [
   { code: 'hi', label: 'Hindi (हिन्दी)' },
@@ -109,6 +110,7 @@ export default function Player({
   const server = party && provider ? provider : localServer;
 
   const [ready, setReady] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const [nudge, setNudge] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ytError, setYtError] = useState(null);
@@ -186,9 +188,9 @@ export default function Player({
     loadHealth().then((h) => {
       if (dead) return;
       setHealth(h);
-      // Nobody chose explicitly → start on a server the backend says is alive,
-      // instead of burning 13s on a dead host every single time.
-      if (!autoPicked.current && h?.working?.length) {
+      // Nobody chose explicitly (or saved server is confirmed dead) → start on a working server.
+      const savedDead = !provider && h?.servers?.[server]?.ok === false;
+      if ((!autoPicked.current || savedDead) && h?.working?.length) {
         // Cageable first: an embed that detects the sandbox sulks, and the
         // watchdog would spend its whole startup budget discovering that.
         const sameLangList = DUB_SERVER[selectedCategory || 'hi'] || [];
@@ -462,6 +464,7 @@ export default function Player({
     nudged.current = false;
     silentBy.current = 0;
     setReady(false);
+    setRevealed(false);
     setNudge(false);
     setYtError(null);
     setFailed(!source.ok);
@@ -469,6 +472,55 @@ export default function Player({
 
     startBy.current = Date.now() + (knownDead ? 1800 : STARTUP_BUDGET_MS);
   }, [frameId, source.ok, follow, server, health]);
+
+  // Browser-side reachability & frame reveal: many SPA embeds paint their UI in ~2-4s
+  // while blocked ad/tracker scripts delay iframe.onLoad indefinitely. Reveal the frame
+  // cleanly and probe reachability from the user's own browser/VPN so working players
+  // never stay hidden behind "Warming up..." or get killed by the watchdog.
+  useEffect(() => {
+    if (!source.ok) return undefined;
+    const revealTimer = setTimeout(() => {
+      if (armedFor.current === frameId) setRevealed(true);
+    }, FRAME_REVEAL_MS);
+
+    const onBlur = () => {
+      if (armedFor.current === frameId && document.activeElement === frameRef.current) {
+        readyRef.current = true;
+        startBy.current = 0;
+        setReady(true);
+        setRevealed(true);
+      }
+    };
+    window.addEventListener('blur', onBlur);
+
+    let ac;
+    let probeTimer;
+    if (!follow && source.kind === 'embed' && source.url) {
+      ac = new AbortController();
+      probeTimer = setTimeout(() => ac.abort(), 7500);
+      fetch(source.url, { mode: 'no-cors', redirect: 'follow', signal: ac.signal })
+        .then(() => {
+          if (armedFor.current !== frameId) return;
+          readyRef.current = true;
+          startBy.current = 0;
+          if (!silentBy.current) silentBy.current = Date.now() + SILENT_FRAME_BUDGET_MS;
+          setReady(true);
+          setRevealed(true);
+        })
+        .catch(() => {
+          if (armedFor.current !== frameId || readyRef.current) return;
+          startBy.current = Math.min(startBy.current || Infinity, Date.now() + 700);
+        })
+        .finally(() => clearTimeout(probeTimer));
+    }
+
+    return () => {
+      clearTimeout(revealTimer);
+      clearTimeout(probeTimer);
+      ac?.abort();
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [frameId, source.ok, source.kind, source.url, follow]);
 
   useEffect(() => {
     const tick = setInterval(() => {
@@ -944,7 +996,7 @@ export default function Player({
       >
         <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_45%,#12121c_0%,#05050a_70%)]">
           {/* pre-roll animation while the upstream answers */}
-          {!ready && !failed && (
+          {!ready && !revealed && !failed && (
             <motion.div variants={stagger(0, 0.1)} initial="hidden" animate="show" className="absolute inset-0 z-20 grid place-items-center bg-black/85 backdrop-blur-sm">
               <div className="text-center">
                 <div className="mx-auto mb-4 flex h-10 items-end gap-1.5">
@@ -963,6 +1015,15 @@ export default function Player({
                 )}
               </div>
             </motion.div>
+          )}
+          {!ready && revealed && !failed && !follow && (
+            <div className="pointer-events-none absolute inset-x-0 top-2.5 z-20 flex justify-center px-3">
+              <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/15 bg-black/75 px-3 py-1 text-[11px] text-textSub backdrop-blur-md">
+                <Spinner size={12} />
+                <span>Connecting {active?.label || 'server'}…</span>
+                <button onClick={switchServer} className="font-bold text-primary hover:underline">Next server</button>
+              </div>
+            </div>
           )}
 
           {failed && follow && (
@@ -1051,7 +1112,7 @@ export default function Player({
               allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
               allowFullScreen
               referrerPolicy="origin-when-cross-origin"
-              className={`absolute inset-0 z-10 h-full w-full border-0 ${ready ? 'opacity-100' : 'opacity-0'} transition-opacity duration-500`}
+              className={`absolute inset-0 z-10 h-full w-full border-0 ${ready || revealed ? 'opacity-100' : 'opacity-0'} transition-opacity duration-500`}
             />
           ) : (
             <div className="absolute inset-0 z-10 grid place-items-center">
