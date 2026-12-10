@@ -375,7 +375,7 @@ export default function Player({
   const switchServer = useCallback(() => {
     const { order } = serverRing(server);
     if (order.length <= 1) {
-      reloadFrame();
+      setFrameKey((k) => k + 1);
       toast('Reloading Nxsha player…');
       return;
     }
@@ -390,7 +390,7 @@ export default function Player({
     } else {
       setFailed(true);
     }
-  }, [advance, serverRing, server, triedIds, reloadFrame]);
+  }, [advance, serverRing, server, triedIds]);
 
   // Ensure stale removed server IDs never linger in state, and honour guard/subs preferences.
   useEffect(() => {
