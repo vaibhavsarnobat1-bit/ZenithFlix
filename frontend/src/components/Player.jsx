@@ -39,12 +39,12 @@ const DEFAULT_QUALITY = 'auto';
 
 /** Dub shortcuts map to embed hosts that request the language via URL param. */
 const DUB_SERVER = {
-  hi: ['autoembed-multi'],
-  ta: ['autoembed-multi'],
-  te: ['autoembed-multi'],
-  ml: ['autoembed-multi'],
-  kn: ['autoembed-multi'],
-  en: ['autoembed-multi'],
+  hi: ['nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'nxsha-multibill', 'autoembed-multi'],
+  ta: ['nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'autoembed-multi', 'vidnest', 'primesrc', 'zxc-tamil'],
+  te: ['nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'autoembed-multi', 'vidnest', 'primesrc', 'zxc-telugu'],
+  ml: ['nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'autoembed-multi', 'vidnest', 'primesrc'],
+  kn: ['nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'autoembed-multi', 'vidnest', 'primesrc'],
+  en: ['vidsrcpm', 'vidlink', '2embed', 'autoembed', 'smashy', 'vidnest', 'primesrc', '111movies', 'vidsrcsu', 'vidfastin', 'vidfast', 'vidfastvc', 'videasy', 'vidrock', 'vidapi', 'nxsha-nitro', 'autoembed-multi'],
 };
 const DUB_LANGS = [
   { code: 'hi', label: 'Hindi (हिन्दी)' },
@@ -104,7 +104,14 @@ export default function Player({
 }) {
   /** The last server a viewer used is where the next title starts (if still active). */
   const preferredServer = () => {
-    const saved = getPreferredServer();
+    let saved = getPreferredServer();
+    try {
+      if (saved === 'autoembed-multi' && !localStorage.getItem('zf.v3.nxsha_nitro')) {
+        localStorage.setItem('zf.v3.nxsha_nitro', '1');
+        setPreferredServer('nxsha-nitro');
+        saved = 'nxsha-nitro';
+      }
+    } catch { /* ignore */ }
     return saved && findProvider(saved) ? saved : null;
   };
   const validProp = provider && findProvider(provider) ? provider : null;
@@ -191,9 +198,9 @@ export default function Player({
     loadHealth().then((h) => {
       if (dead) return;
       setHealth(h);
-      // Nobody chose explicitly (or saved server is confirmed dead) → start on a working server.
-      const savedDead = !provider && h?.servers?.[server]?.ok === false;
-      if ((!autoPicked.current || savedDead) && h?.working?.length) {
+      // Switch away from the active default only if backend confirms the current server is dead (`ok === false`).
+      const currentConfirmedDead = !provider && h?.servers?.[server]?.ok === false;
+      if (currentConfirmedDead && h?.working?.length) {
         // Cageable first: an embed that detects the sandbox sulks, and the
         // watchdog would spend its whole startup budget discovering that.
         const sameLangList = DUB_SERVER[selectedCategory || 'hi'] || [];

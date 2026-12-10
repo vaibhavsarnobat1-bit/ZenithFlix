@@ -604,13 +604,32 @@ router.post('/settings/cache/clear', requireRole('SUPER_ADMIN'), async (req, res
 /* ── Server Health Check ─────────────────────────────────────────── */
 // Dubbing languages supported per provider (derived from patterns)
 const DUBBING_MAP = {
+  'nxsha-nitro':     ['Hindi', 'English', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
+  'nxsha-awsply':    ['Hindi', 'English', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
+  'nxsha-mahalala':  ['Hindi', 'English', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
+  'nxsha-multibill': ['Hindi', 'English', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
   'autoembed-multi': ['Hindi', 'English', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
-  'trailer': [],
+  'vidnest':         ['Hindi', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
+  'primesrc':        ['Hindi', 'English'],
+  'zxc-tamil':       ['Tamil'],
+  'zxc-telugu':      ['Telugu'],
+  '111movies': [], 'vidsrcsu': [], 'vidfastin': [], 'vidrock': [], 'vidapi': [],
+  'vidlink': [], 'vidsrcpm': [], '2embed': [],
+  'autoembed': [], 'smashy': [], 'vidfast': [], 'videasy': [], 'vidfastvc': [], 'trailer': [],
 };
 
 // Known issues / warnings per provider
 const KNOWN_ISSUES_MAP = {
-  'trailer': 'Availability depends on YouTube uploader. May be geo-restricted.',
+  'vidfast':    'Flaky upstream API — errors ~30% of requests. Only 4K source.',
+  'vidfastvc':  'Mirror of VidFast — same flakiness. Use as fallback.',
+  '2embed':     'Sandbox detection: iframe runs uncaged (no pop-up guard).',
+  'autoembed':  'Sandbox detection: iframe runs uncaged (no pop-up guard).',
+  'vidlink':    'Sandbox detection: iframe runs uncaged.',
+  'vidrock':    'Sandbox detection: iframe runs uncaged.',
+  'vidapi':     'Sandbox detection: iframe runs uncaged.',
+  'zxc-tamil':  'Sandbox detection: iframe runs uncaged.',
+  'zxc-telugu': 'Sandbox detection: iframe runs uncaged.',
+  'trailer':    'Availability depends on YouTube uploader. May be geo-restricted.',
 };
 
 /** HEAD-ping a URL with a 6-second timeout. Returns { ok, latencyMs, statusCode, error } */
