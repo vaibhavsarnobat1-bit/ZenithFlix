@@ -241,28 +241,36 @@ async function probeProvider(id) {
   const url = buildUpstreamUrl(id, PROBE_SAMPLE);
   if (!url) return { id, ok: false, reason: `${id} has no probeable upstream` };
   const t0 = Date.now();
+  let originRef = 'https://www.google.com/';
+  try { originRef = `${new URL(url).origin}/`; } catch { /* ignore */ }
   try {
     const res = await axios.get(url, {
-      timeout: 6000,
+      timeout: 9000,
       maxRedirects: 4,
       responseType: 'text',
       validateStatus: () => true,
       headers: {
         'User-Agent': UA,
-        Referer: 'http://localhost:5173/',
+        Referer: originRef,
         Accept: 'text/html,application/xhtml+xml,*/*',
+        'Accept-Language': 'en-US,en;q=0.9,hi;q=0.8',
       },
     });
     const body = typeof res.data === 'string' ? res.data : '';
     const csp = String(res.headers['content-security-policy'] || '');
     const xfo = String(res.headers['x-frame-options'] || '');
     const ms = Date.now() - t0;
-    if (res.status >= 400) return { id, label: provider.label, ok: false, status: res.status, ms, reason: `answered ${res.status}` };
     if (/deny|sameorigin/i.test(xfo)) return { id, label: provider.label, ok: false, status: res.status, ms, reason: `blocks embedding (${xfo})` };
     const ancestors = (csp.match(/frame-ancestors[^;]*/i) || [])[0];
     if (ancestors && !/(\*|localhost)/i.test(ancestors)) {
       return { id, label: provider.label, ok: false, status: res.status, ms, reason: 'blocks embedding (CSP frame-ancestors)' };
     }
+    // Datacenter IPs (Render/cloud) routinely hit Cloudflare/bot 403/429 challenges while real browsers load 200 OK.
+    // Do NOT mark those `ok: false`, otherwise Player.jsx will drop live servers from the fallback ring.
+    if (res.status === 403 || res.status === 429) {
+      return { id, label: provider.label, ok: null, botProtected: true, status: res.status, ms, reason: `bot protection (${res.status}) — playable in browser` };
+    }
+    if (res.status >= 400) return { id, label: provider.label, ok: false, status: res.status, ms, reason: `answered ${res.status}` };
     if (body.length < 900) return { id, label: provider.label, ok: false, status: res.status, ms, reason: 'returned an empty shell' };
     return { id, label: provider.label, ok: true, status: res.status, ms, bytes: body.length, reason: null };
   } catch (err) {

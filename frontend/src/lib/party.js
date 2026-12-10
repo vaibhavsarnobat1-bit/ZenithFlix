@@ -266,16 +266,18 @@ export class P2PRoomSocket {
     if (!msg || typeof msg !== 'object') return;
 
     if (msg.type === 'join_room') {
-      const existing = this.state.users.find((u) => u.username === msg.username);
+      const byHost = msg.isHost && this.state.users.find((u) => u.isHost);
+      const existing = byHost || this.state.users.find((u) => (msg.userId && u.id === msg.userId) || u.username === msg.username);
       if (!existing) {
         this.state.users.push({
-          id: 'u-' + Math.random().toString(36).slice(2, 6),
+          id: msg.userId || ('u-' + Math.random().toString(36).slice(2, 6)),
           username: msg.username,
-          isHost: false,
+          isHost: Boolean(msg.isHost && !this.state.users.some((u) => u.isHost)),
           connected: true,
         });
       } else {
         existing.connected = true;
+        if (msg.username) existing.username = msg.username;
       }
       this.state.updatedAt = Date.now();
       this.broadcastState();
@@ -400,14 +402,21 @@ export class P2PRoomSocket {
     return new Promise((resolve) => {
       if (event === 'join_room') {
         setTimeout(() => {
+          const joinName = payload.username || this.username;
+          const myId = this.isHost ? (this.state.hostId || 'host-local') : undefined;
           // Announce to others
-          this.broadcast({ type: 'join_room', username: payload.username || this.username });
-          // Add self to users list if not already there
-          const me = this.state.users.find((u) => u.username === (payload.username || this.username));
-          if (!me) {
+          this.broadcast({ type: 'join_room', username: joinName, userId: myId, isHost: this.isHost });
+          // Update existing host/member entry or add self cleanly (prevents host duplicating as a second guest)
+          const existing = (this.isHost && this.state.users.find((u) => u.isHost || u.id === myId))
+            || this.state.users.find((u) => u.username === joinName);
+          if (existing) {
+            existing.username = joinName;
+            existing.connected = true;
+            if (this.isHost) existing.isHost = true;
+          } else {
             this.state.users.push({
-              id: 'guest-' + Math.random().toString(36).slice(2, 6),
-              username: payload.username || this.username,
+              id: myId || ('guest-' + Math.random().toString(36).slice(2, 6)),
+              username: joinName,
               isHost: this.isHost,
               connected: true,
             });

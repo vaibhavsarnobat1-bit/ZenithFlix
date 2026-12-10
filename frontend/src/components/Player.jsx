@@ -11,7 +11,7 @@ import { spring, stagger } from '../lib/motion';
 import { Badge, Spinner, toast } from './ui';
 import PlaybackPanel from './PlaybackPanel';
 
-const STARTUP_BUDGET_MS = 6000;
+const STARTUP_BUDGET_MS = 12000;
 const YT_REASON = {
   2: 'the trailer id was malformed',
   5: 'the trailer is not playable in this player',
@@ -191,11 +191,13 @@ export default function Player({
       if (!autoPicked.current && h?.working?.length) {
         // Cageable first: an embed that detects the sandbox sulks, and the
         // watchdog would spend its whole startup budget discovering that.
+        const sameLangList = DUB_SERVER[selectedCategory || 'hi'] || [];
         const rank = (id) => {
           const p = findProvider(id);
-          if (!p) return 9;
-          if (p.kind !== 'embed') return 2;
-          return blockPopups && p.sandboxOk === false ? 1 : 0;
+          if (!p) return 99;
+          if (p.kind !== 'embed') return 20;
+          const langPenalty = sameLangList.includes(id) ? 0 : 10;
+          return langPenalty + (blockPopups && p.sandboxOk === false ? 1 : 0);
         };
         const usable = [...h.working]
           .sort((a, b) => rank(a) - rank(b))
@@ -324,14 +326,19 @@ export default function Player({
       const cageOk = (id) => Boolean(findProvider(id)?.sandboxOk);
       const caged = blockPopups ? qualityRing.filter(cageOk) : qualityRing;
       const ring = caged.length >= 2 ? caged : qualityRing;
-      const proven = (health?.working || []).filter((id) => ring.includes(id) && !dead(id));
-      const rest = ring.filter((id) => !dead(id) && !proven.includes(id));
+      // Keep every server in the ring as a fallback instead of discarding
+      // hosts that challenged the datacenter probe (e.g. Cloudflare 403/429).
+      // Confirmed-working hosts score highest; confirmed-dead hosts rank last.
+      const proven = (health?.working || []).filter((id) => ring.includes(id));
+      const rest = ring.filter((id) => !proven.includes(id));
       // Keep auto-switching inside the active language (Hindi -> Hindi, English -> English)
-      // before ever crossing to another language, while still prioritizing caged servers.
+      // before ever crossing to another language, while still prioritizing healthy & caged servers.
       const score = (id) => {
         const langIdx = preferredIds.indexOf(id);
         const sameLang = langIdx !== -1 ? 10 + (preferredIds.length - langIdx) * 0.01 : 0;
-        return sameLang + Number(meets(id)) + (blockPopups && cageOk(id) ? 0.5 : 0);
+        const hEntry = health?.servers?.[id];
+        const healthScore = hEntry?.ok === true ? 2 : dead(id) ? -5 : 0;
+        return sameLang + healthScore + Number(meets(id)) + (blockPopups && cageOk(id) ? 0.5 : 0);
       };
       const order = [...proven, ...rest].sort((a, b) => score(b) - score(a));
       const at = order.indexOf(cur);
@@ -438,13 +445,14 @@ export default function Player({
     // The backend already knows this host is dead or refuses framing. An iframe
     // pointed at it still fires onLoad — with a browser error page — which is
     // exactly how the player ends up as a permanent black rectangle. Skip it.
-    const knownDead = !follow && server !== 'trailer' && health?.servers?.[server]?.ok === false;
+    const hServer = health?.servers?.[server];
+    const knownDead = !follow && server !== 'trailer' && hServer?.ok === false && hServer?.status !== 403 && hServer?.status !== 429;
 
     if (armedFor.current === frameId) {
-      // Same frame, only health or parent state changed: fail fast on a host we
-      // now know is dead, but never take readiness away from an answered frame.
+      // Same frame, only health or parent state changed: fail faster on a host we
+      // actually know is dead/blocked, but never interrupt an answered frame.
       if (knownDead && !readyRef.current) {
-        startBy.current = Math.min(startBy.current || Infinity, Date.now() + 450);
+        startBy.current = Math.min(startBy.current || Infinity, Date.now() + 1800);
       }
       return;
     }
@@ -459,7 +467,7 @@ export default function Player({
     setFailed(!source.ok);
     if (!source.ok) return;
 
-    startBy.current = Date.now() + (knownDead ? 450 : STARTUP_BUDGET_MS);
+    startBy.current = Date.now() + (knownDead ? 1800 : STARTUP_BUDGET_MS);
   }, [frameId, source.ok, follow, server, health]);
 
   useEffect(() => {

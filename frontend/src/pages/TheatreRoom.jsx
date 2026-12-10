@@ -126,6 +126,10 @@ function TheatreRoomInner() {
   // Invitations identify an existing room only. Never seed media from query strings.
   const [username] = useState(() => {
     try {
+      const saved = roomCredentials(roomId);
+      if (saved?.username) return saved.username;
+    } catch { /* ignore */ }
+    try {
       const user = JSON.parse(localStorage.getItem('user') || 'null');
       if (user?.username) return user.username;
     } catch { /* Guests do not need browser storage. */ }
