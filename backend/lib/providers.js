@@ -422,9 +422,9 @@ const byId = (id) => PROVIDERS.find((p) => p.id === id);
  * a sandbox wastes the whole startup budget before the watchdog moves on.
  */
 const FALLBACK_ORDER = [
-  'hindi-smashystream', 'vidnest', 'primesrc', 'zxc-hindi', 'mapple', 'autoembed-multi',
-  'vidsrcpm', 'vidlink', 'smashy', 'autoembed', '2embed',
-  '111movies-hindi', 'embedmaster', '111movies', 'vidsrcsu', 'vidfastin', 'vidfast', 'vidfastvc', 'videasy', 'vidrock', 'vidapi',
+  'autoembed-multi', 'hindi-smashystream', 'vidnest', 'zxc-hindi', 'vidsrcpm', 'vidlink',
+  'smashy', 'autoembed', '2embed', 'primesrc',
+  '111movies-hindi', 'embedmaster', '111movies', 'vidsrcsu', 'vidfastin', 'vidfast', 'vidfastvc', 'videasy', 'vidrock', 'vidapi', 'mapple',
 ];
 
 /** Embed servers only — used for host allowlisting and reachability probes. */

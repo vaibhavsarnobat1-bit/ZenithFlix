@@ -166,9 +166,9 @@ const FALLBACK = [
 ].map(unsupportedAudio);
 
 const FALLBACK_ORDER = [
-  'hindi-smashystream', 'vidnest', 'primesrc', 'zxc-hindi', 'mapple', 'autoembed-multi',
-  'vidsrcpm', 'vidlink', 'smashy', 'autoembed', '2embed',
-  '111movies-hindi', 'embedmaster', '111movies', 'vidsrcsu', 'vidfastin', 'vidfast', 'vidfastvc', 'videasy', 'vidrock', 'vidapi',
+  'autoembed-multi', 'hindi-smashystream', 'vidnest', 'zxc-hindi', 'vidsrcpm', 'vidlink',
+  'smashy', 'autoembed', '2embed', 'primesrc',
+  '111movies-hindi', 'embedmaster', '111movies', 'vidsrcsu', 'vidfastin', 'vidfast', 'vidfastvc', 'videasy', 'vidrock', 'vidapi', 'mapple',
 ];
 
 // Hosts that detect iframe sandbox and show a wall instead of playing.
@@ -181,7 +181,7 @@ for (const p of FALLBACK) {
  * Server a viewer lands on before the backend health probe answers.
  * AutoEmbed Multi-Audio (Nitro HD) as default — gives in-player Multi-Audio menu (Hindi, Telugu, Tamil) and 1080p!
  */
-export const DEFAULT_SERVER = 'hindi-smashystream';
+export const DEFAULT_SERVER = 'autoembed-multi';
 
 let registry = null;
 let healthPromise = null;
