@@ -611,14 +611,14 @@ function probe(provider) {
       const xfo = res.headers.get('x-frame-options') || '';
       const ancestors = (res.headers.get('content-security-policy') || '').match(/frame-ancestors[^;]*/i)?.[0] || '';
       const base = { id: provider.id, label: provider.label, status: res.status };
-      if (/deny|sameorigin/i.test(xfo)) return { ...base, ok: false, reason: `blocks embedding (${xfo})` };
-      if (ancestors && !/(\*|localhost)/i.test(ancestors)) {
-        return { ...base, ok: false, reason: 'blocks embedding (CSP frame-ancestors)' };
-      }
       if (res.status === 403 || res.status === 429) {
         return { ...base, ok: null, botProtected: true, reason: `bot protection (${res.status}) — playable in browser` };
       }
       if (!res.ok) return { ...base, ok: false, reason: `Upstream answered ${res.status}` };
+      if (/deny|sameorigin/i.test(xfo)) return { ...base, ok: false, reason: `blocks embedding (${xfo})` };
+      if (ancestors && !/(\*|localhost)/i.test(ancestors)) {
+        return { ...base, ok: false, reason: 'blocks embedding (CSP frame-ancestors)' };
+      }
       return { ...base, ok: true, reason: 'Reachable' };
     })
     .catch(() => ({ id: provider.id, label: provider.label, ok: false, reason: 'Unreachable from this region' }))

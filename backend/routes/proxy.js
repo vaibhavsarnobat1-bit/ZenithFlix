@@ -260,17 +260,17 @@ async function probeProvider(id) {
     const csp = String(res.headers['content-security-policy'] || '');
     const xfo = String(res.headers['x-frame-options'] || '');
     const ms = Date.now() - t0;
+    // Datacenter IPs (Render/cloud) routinely hit Cloudflare/bot 403/429 challenges whose error
+    // pages carry X-Frame-Options: SAMEORIGIN while real browsers load 200 OK in an iframe.
+    if (res.status === 403 || res.status === 429) {
+      return { id, label: provider.label, ok: null, botProtected: true, status: res.status, ms, reason: `bot protection (${res.status}) — playable in browser` };
+    }
+    if (res.status >= 400) return { id, label: provider.label, ok: false, status: res.status, ms, reason: `answered ${res.status}` };
     if (/deny|sameorigin/i.test(xfo)) return { id, label: provider.label, ok: false, status: res.status, ms, reason: `blocks embedding (${xfo})` };
     const ancestors = (csp.match(/frame-ancestors[^;]*/i) || [])[0];
     if (ancestors && !/(\*|localhost)/i.test(ancestors)) {
       return { id, label: provider.label, ok: false, status: res.status, ms, reason: 'blocks embedding (CSP frame-ancestors)' };
     }
-    // Datacenter IPs (Render/cloud) routinely hit Cloudflare/bot 403/429 challenges while real browsers load 200 OK.
-    // Do NOT mark those `ok: false`, otherwise Player.jsx will drop live servers from the fallback ring.
-    if (res.status === 403 || res.status === 429) {
-      return { id, label: provider.label, ok: null, botProtected: true, status: res.status, ms, reason: `bot protection (${res.status}) — playable in browser` };
-    }
-    if (res.status >= 400) return { id, label: provider.label, ok: false, status: res.status, ms, reason: `answered ${res.status}` };
     if (body.length < 900) return { id, label: provider.label, ok: false, status: res.status, ms, reason: 'returned an empty shell' };
     return { id, label: provider.label, ok: true, status: res.status, ms, bytes: body.length, reason: null };
   } catch (err) {
