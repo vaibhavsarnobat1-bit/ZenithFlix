@@ -5,12 +5,12 @@ import { scrim, spring } from '../lib/motion';
 import { languageName } from '../lib/providers';
 
 const DUB_SERVER_MAP = {
-  hi: ['autoembed-multi', 'hindi-smashystream', 'vidnest', 'zxc-hindi', 'primesrc', '111movies-hindi', 'embedmaster', 'mapple'],
-  ta: ['autoembed-multi', 'vidnest', 'primesrc', 'embedmaster', 'zxc-tamil', 'mapple'],
-  te: ['autoembed-multi', 'vidnest', 'primesrc', 'embedmaster', 'zxc-telugu', 'mapple'],
-  ml: ['autoembed-multi', 'vidnest', 'primesrc', 'mapple'],
-  kn: ['autoembed-multi', 'vidnest', 'primesrc', 'mapple'],
-  en: ['2embed', 'vidsrcpm', 'vidlink', 'autoembed', 'smashy', 'vidnest', 'primesrc', '111movies', 'vidsrcsu', 'vidfastin', 'videasy', 'vidfast', 'vidfastvc', 'vidrock', 'vidapi', 'embedmaster', 'mapple'],
+  hi: ['autoembed-multi'],
+  ta: ['autoembed-multi'],
+  te: ['autoembed-multi'],
+  ml: ['autoembed-multi'],
+  kn: ['autoembed-multi'],
+  en: ['autoembed-multi'],
 };
 
 const PANEL_LANGS = [
@@ -157,7 +157,7 @@ export default function PlaybackPanel({
                 </div>
               ) : null}
             </Section>
-            <Section icon={Server} label="Select Server By Language" note="Choose your audio language to see its working servers:">
+            <Section icon={Server} label="Nxsha Multi-Lang Server" note="Built-in player menu includes Mahalala - [Multi-Lang], Multi-bill-[Multi-Lang], CastVid, Nitro - [Multi-Lang], Icemango, AwsPly-[Multi-Lang] & StremFx.">
               <div className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
                 {PANEL_LANGS.map((pl) => (
                   <button

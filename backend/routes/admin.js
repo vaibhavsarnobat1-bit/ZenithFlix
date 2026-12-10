@@ -604,36 +604,13 @@ router.post('/settings/cache/clear', requireRole('SUPER_ADMIN'), async (req, res
 /* ── Server Health Check ─────────────────────────────────────────── */
 // Dubbing languages supported per provider (derived from patterns)
 const DUBBING_MAP = {
-  'autoembed-multi':    ['Hindi', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
-  '111movies-hindi':    ['Hindi', 'English'],
-  'hindi-smashystream': ['Hindi'],
-  'vidnest':            ['Hindi', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
-  'embedmaster':        ['Hindi', 'English'],
-  'mapple':             ['Hindi', 'English'],
-  'zxc-hindi':          ['Hindi'],
-  'zxc-tamil':          ['Tamil'],
-  'zxc-telugu':         ['Telugu'],
-  'primesrc':           ['Hindi', 'English'],
-  'hls-direct':         ['EN', 'DE', 'IT', 'FR', 'ES'],
-  '111movies': [], 'vidsrcsu': [], 'vidfastin': [], 'vidrock': [], 'vidapi': [],
-  'vidlink': [], 'vidsrcpm': [], '2embed': [],
-  'autoembed': [], 'smashy': [], 'vidfast': [], 'videasy': [], 'vidfastvc': [], 'trailer': [],
+  'autoembed-multi': ['Hindi', 'English', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
+  'trailer': [],
 };
 
 // Known issues / warnings per provider
 const KNOWN_ISSUES_MAP = {
-  'vidfast':    'Flaky upstream API — errors ~30% of requests. Only 4K source.',
-  'vidfastvc':  'Mirror of VidFast — same flakiness. Use as fallback.',
-  '2embed':     'Sandbox detection: iframe runs uncaged (no pop-up guard).',
-  'autoembed':  'Sandbox detection: iframe runs uncaged (no pop-up guard).',
-  'vidlink':    'Sandbox detection: iframe runs uncaged.',
-  'vidrock':    'Sandbox detection: iframe runs uncaged.',
-  'vidapi':     'Sandbox detection: iframe runs uncaged.',
-  'zxc-hindi':  'Sandbox detection: iframe runs uncaged. No audio-track API.',
-  'zxc-tamil':  'Sandbox detection: iframe runs uncaged.',
-  'zxc-telugu': 'Sandbox detection: iframe runs uncaged.',
-  'hls-direct': 'Demo stream only — not real movie content. For HLS engine testing.',
-  'trailer':    'Availability depends on YouTube uploader. May be geo-restricted.',
+  'trailer': 'Availability depends on YouTube uploader. May be geo-restricted.',
 };
 
 /** HEAD-ping a URL with a 6-second timeout. Returns { ok, latencyMs, statusCode, error } */

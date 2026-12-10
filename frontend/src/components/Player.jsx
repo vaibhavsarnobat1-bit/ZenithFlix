@@ -39,13 +39,12 @@ const DEFAULT_QUALITY = 'auto';
 
 /** Dub shortcuts map to embed hosts that request the language via URL param. */
 const DUB_SERVER = {
-  // Caged ad-free multi-audio servers lead; uncaged fallbacks stay at end.
-  hi: ['autoembed-multi', 'hindi-smashystream', 'vidnest', 'zxc-hindi', 'primesrc', '111movies-hindi', 'embedmaster', 'mapple'],
-  ta: ['autoembed-multi', 'vidnest', 'primesrc', 'embedmaster', 'zxc-tamil', 'mapple'],
-  te: ['autoembed-multi', 'vidnest', 'primesrc', 'embedmaster', 'zxc-telugu', 'mapple'],
-  ml: ['autoembed-multi', 'vidnest', 'primesrc', 'mapple'],
-  kn: ['autoembed-multi', 'vidnest', 'primesrc', 'mapple'],
-  en: ['2embed', 'vidsrcpm', 'vidlink', 'autoembed', 'smashy', 'vidnest', 'primesrc', '111movies', 'vidsrcsu', 'vidfastin', 'videasy', 'vidfast', 'vidfastvc', 'vidrock', 'vidapi', 'embedmaster', 'mapple'],
+  hi: ['autoembed-multi'],
+  ta: ['autoembed-multi'],
+  te: ['autoembed-multi'],
+  ml: ['autoembed-multi'],
+  kn: ['autoembed-multi'],
+  en: ['autoembed-multi'],
 };
 const DUB_LANGS = [
   { code: 'hi', label: 'Hindi (हिन्दी)' },
@@ -103,9 +102,13 @@ export default function Player({
   sync = null,
   onPlaybackStatus,
 }) {
-  /** The last server a viewer used is where the next title starts. */
-  const preferredServer = () => getPreferredServer();
-  const [localServer, setServer] = useState(provider || preferredServer() || DEFAULT_SERVER);
+  /** The last server a viewer used is where the next title starts (if still active). */
+  const preferredServer = () => {
+    const saved = getPreferredServer();
+    return saved && findProvider(saved) ? saved : null;
+  };
+  const validProp = provider && findProvider(provider) ? provider : null;
+  const [localServer, setServer] = useState(validProp || preferredServer() || DEFAULT_SERVER);
   // Party source changes render only after an authoritative server snapshot.
   const server = party && provider ? provider : localServer;
 
@@ -368,9 +371,14 @@ export default function Player({
     [serverRing, tmdbId, type, season, episode, youtubeKey, onProviderChange, triedIds]
   );
 
-  // Stop an exhausted chain, without inferring that a title or track is absent.
+  // Reload Nxsha cleanly when it's the only active embed server; otherwise advance.
   const switchServer = useCallback(() => {
     const { order } = serverRing(server);
+    if (order.length <= 1) {
+      reloadFrame();
+      toast('Reloading Nxsha player…');
+      return;
+    }
     const seen = new Set([...triedIds, server]);
     if (order.length && order.every((id) => seen.has(id))) {
       setFailed(true);
@@ -382,14 +390,19 @@ export default function Player({
     } else {
       setFailed(true);
     }
-  }, [advance, serverRing, server, triedIds]);
+  }, [advance, serverRing, server, triedIds, reloadFrame]);
 
-  // Only explicit subtitle/guard preference changes may reroute the current
-  // source. Audio is never routed using guessed languages or URL parameters.
+  // Ensure stale removed server IDs never linger in state, and honour guard/subs preferences.
   useEffect(() => {
     if (follow || !providers.length) return;
     const cur = providers.find((p) => p.id === server);
-    if (!cur || cur.kind === 'trailer') return;
+    if (!cur) {
+      setServer(DEFAULT_SERVER);
+      setPreferredServer(DEFAULT_SERVER);
+      onProviderChange?.(DEFAULT_SERVER);
+      return;
+    }
+    if (cur.kind === 'trailer') return;
     const cageOk = (p) => Boolean(p?.sandboxOk);
     const brokeSubs = subsOnly && !cur.subs;
     const brokeCage = blockPopups && !cageOk(cur);
@@ -529,6 +542,13 @@ export default function Player({
       if (!readyRef.current) {
         if (startBy.current && now > startBy.current) {
           startBy.current = 0;
+          const { order } = serverRing(server);
+          if (order.length <= 1) {
+            // Single unified Nxsha player: keep the iframe revealed and running rather than
+            // replacing it with a false "No server could start this title" wall.
+            setRevealed(true);
+            return;
+          }
           // Auto-switch to the next working server (same language first)
           const nextId = advance();
           if (nextId) {
@@ -564,7 +584,7 @@ export default function Player({
       clearInterval(tick);
       window.removeEventListener('message', onMsg);
     };
-  }, [follow, advance, cage, source.url]);
+  }, [follow, advance, serverRing, server, cage, source.url]);
 
 
   useEffect(() => {
@@ -944,8 +964,17 @@ export default function Player({
               onClick={switchServer}
               className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-primary/45 bg-primary/15 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-primary/25"
             >
-              <SkipForward className="h-3 w-3" />
-              {currentDub === 'hi' ? 'Next Hindi Server' : currentDub === 'en' ? 'Next English Server' : 'Next Server'}
+              {providers.filter((p) => p.kind === 'embed').length <= 1 ? (
+                <>
+                  <RefreshCw className="h-3 w-3" />
+                  Reload Player
+                </>
+              ) : (
+                <>
+                  <SkipForward className="h-3 w-3" />
+                  {currentDub === 'hi' ? 'Next Hindi Server' : currentDub === 'en' ? 'Next English Server' : 'Next Server'}
+                </>
+              )}
             </button>
           </div>
         )}

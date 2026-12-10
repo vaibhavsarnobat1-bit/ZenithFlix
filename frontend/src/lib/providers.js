@@ -26,160 +26,23 @@ function unsupportedAudio(provider) {
 const FALLBACK = [
   { id: 'trailer', label: 'HD Trailer', kind: 'trailer', quality: '1080p', tier: 2, blurb: 'Trailer listed by TMDB. Availability and embedding permission depend on YouTube and the uploader.', patterns: null },
   {
-    id: 'hls-direct', label: 'Direct HLS · Multi-Audio Test', kind: 'hls', quality: '576p adaptive', tier: 2, subs: true,
-    blurb: 'Direct HLS Engine with live multi-audio track switching (EN, DE, IT, FR, ES) and adaptive levels.',
-    patterns: { movie: 'https://storage.googleapis.com/shaka-demo-assets/angel-one-hls/hls.m3u8', tv: 'https://storage.googleapis.com/shaka-demo-assets/angel-one-hls/hls.m3u8' },
-  },
-  // vidsrc.vip, moviesapi.club and movie-box.live have no DNS record, embed.su
-  // refuses the connection, and multiembed.mov answers `X-Frame-Options:
-  // SAMEORIGIN` (never framable). They headed this bar and could never play, so
-  // they are gone — see the note in backend/lib/providers.js.
-  {
-    id: 'hindi-smashystream', label: '⚡ Hindi Hub 1 · Smashy Multi', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
-    blurb: 'Aggregated dual-audio Hindi server with reliable multi-stream.',
-    patterns: { movie: 'https://player.smashystream.com/playere.php?tmdb={tmdbId}&lang=hi', tv: 'https://player.smashystream.com/playere.php?tmdb={tmdbId}&season={season}&episode={episode}&lang=hi' },
-  },
-  {
-    id: 'autoembed-multi', label: '🔥 AutoEmbed · Multi-Audio (Nitro)', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
-    blurb: 'AutoEmbed Multi-Language player with in-player Audio menu (Hindi, Tamil, Telugu, Malayalam, Kannada), Nitro server & 1080p quality selector.',
+    id: 'autoembed-multi', label: '⚡ Nxsha · Multi-Lang (Mahalala / Nitro / CastVid)', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
+    blurb: 'Nxsha Multi-Language player with Mahalala - [Multi-Lang], Multi-bill-[Multi-Lang], CastVid, Nitro - [Multi-Lang], Icemango, AwsPly-[Multi-Lang] & StremFx built-in servers (strict ad-free sandbox).',
     patterns: { movie: 'https://nxsha.space/embed/movie/{tmdbId}', tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}' },
-  },
-  // The old `autoembed-hindi` (?lang=hindi) and `autoembed-nitro`
-  // (?one_server=true&server=OrVid-[Multi-Lang]) ids pointed at this same
-  // nxsha.space player, so the bar showed one host three times and a single
-  // outage killed all three. They are collapsed into `autoembed-multi`, whose
-  // in-player Audio menu carries the Hindi/Nitro tracks.
-  // `autoembed-tamil` / `autoembed-telugu` were the same nxsha.space player with
-  // ?lang=… — folded into `autoembed-multi` so each host holds one slot.
-  {
-    id: 'zxc-hindi', label: '⚡ Hindi Dub', kind: 'embed', quality: '1080p', tier: 2, subs: true,
-    blurb: 'Multi-Language server with direct Hindi Dub priority (?dubLang=hi).',
-    patterns: { movie: 'https://zxcstream.cc/player/movie/{tmdbId}?dubLang=hi', tv: 'https://zxcstream.cc/player/tv/{tmdbId}/{season}/{episode}?dubLang=hi' },
-  },
-  {
-    id: 'zxc-tamil', label: '⚡ Tamil Dub', kind: 'embed', quality: '1080p', tier: 2, subs: true,
-    blurb: 'Tamil Dub priority stream (?dubLang=ta).',
-    patterns: { movie: 'https://zxcstream.cc/player/movie/{tmdbId}?dubLang=ta', tv: 'https://zxcstream.cc/player/tv/{tmdbId}/{season}/{episode}?dubLang=ta' },
-  },
-  {
-    id: 'zxc-telugu', label: '⚡ Telugu Dub', kind: 'embed', quality: '1080p', tier: 2, subs: true,
-    blurb: 'Telugu Dub priority stream (?dubLang=te).',
-    patterns: { movie: 'https://zxcstream.cc/player/movie/{tmdbId}?dubLang=te', tv: 'https://zxcstream.cc/player/tv/{tmdbId}/{season}/{episode}?dubLang=te' },
-  },
-  {
-    id: 'vidlink', label: 'Server 1 · VidLink', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'Lean player, least overlay chrome — starts fastest here.',
-    patterns: { movie: 'https://vidlink.pro/movie/{tmdbId}', tv: 'https://vidlink.pro/tv/{tmdbId}/{season}/{episode}' },
-  },
-  {
-    id: 'vidsrcpm', label: 'Server 2 · VidSrc.pm', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'Full HTML5 player: subtitles, auto next-episode.',
-    patterns: { movie: 'https://vidsrc.pm/embed/movie/{tmdbId}', tv: 'https://vidsrc.pm/embed/tv/{tmdbId}/{season}/{episode}' },
-  },
-  {
-    id: '2embed', label: 'Server 3 · 2Embed', kind: 'embed', quality: 'up to 1080p', tier: 2,
-    blurb: 'Has its own internal server picker — good last resort.',
-    patterns: { movie: 'https://www.2embed.cc/embed/{tmdbId}', tv: 'https://www.2embed.cc/embedtv/{tmdbId}?s={season}&e={episode}' },
-  },
-  {
-    id: 'autoembed', label: 'Server 4 · AutoEmbed', kind: 'embed', quality: 'up to 1080p', tier: 2,
-    blurb: 'Embedded player on player.autoembed.co.',
-    patterns: {
-      movie: 'https://player.autoembed.co/embed/movie/{tmdbId}',
-      tv: 'https://player.autoembed.co/embed/tv/{tmdbId}/{season}/{episode}',
-    },
-  },
-  {
-    id: 'smashy', label: 'Server 5 · SmashyStream', kind: 'embed', quality: 'up to 1080p', tier: 2,
-    blurb: 'Aggregator across several internal servers — strong on older prints.',
-    patterns: {
-      movie: 'https://player.smashystream.com/playere.php?tmdb={tmdbId}',
-      tv: 'https://player.smashystream.com/playere.php?tmdb={tmdbId}&season={season}&episode={episode}',
-    },
-  },
-  {
-    id: 'vidfast', label: 'Server 6 · VidFast', kind: 'embed', quality: 'up to 4K', tier: 3, subs: true,
-    blurb: 'Only 4K advertiser we have — use VidNest or PrimeSrc if it stalls.',
-    patterns: { movie: 'https://vidfast.pro/movie/{tmdbId}?autoPlay=true', tv: 'https://vidfast.pro/tv/{tmdbId}/{season}/{episode}?autoPlay=true' },
-  },
-  {
-    id: 'videasy', label: 'Server 7 · Videasy', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'The engine behind VidSrc.pm on its own domain. Its menu picks subtitle language and source — a second route to a print.',
-    patterns: { movie: 'https://player.videasy.net/movie/{tmdbId}', tv: 'https://player.videasy.net/tv/{tmdbId}/{season}/{episode}' },
-  },
-  {
-    id: 'vidfastvc', label: 'Server 8 · VidFast Mirror', kind: 'embed', quality: 'up to 4K', tier: 3, subs: true,
-    blurb: 'VidFast on its second domain — same 4K fleet, used when vidfast.pro rate-limits.',
-    patterns: { movie: 'https://vidfast.vc/movie/{tmdbId}?autoPlay=true', tv: 'https://vidfast.vc/tv/{tmdbId}/{season}/{episode}?autoPlay=true' },
-  },
-  // Probed live on 2026-12-01 — passed 200 OK, no XFO/CSP block, no sandbox sniff.
-  {
-    id: 'vidnest', label: 'Server 9 · VidNest (Multi-Audio)', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'Fast multi-audio & Hindi-friendly player with built-in server/audio switcher and sandbox support.',
-    patterns: { movie: 'https://vidnest.fun/movie/{tmdbId}', tv: 'https://vidnest.fun/tv/{tmdbId}/{season}/{episode}' },
-  },
-  {
-    id: 'primesrc', label: 'Server 10 · PrimeSrc', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'Reliable multi-source aggregator fallback with sandbox support.',
-    patterns: { movie: 'https://primesrc.me/embed/movie?tmdb={tmdbId}', tv: 'https://primesrc.me/embed/tv?tmdb={tmdbId}&season={season}&episode={episode}' },
-  },
-  {
-    id: '111movies-hindi', label: '⚡ Hindi Hub 2 · 111Movies Hindi', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: '111Movies player with ?audio=hi priority and strict ad-free sandbox support.',
-    patterns: { movie: 'https://111movies.net/movie/{tmdbId}?audio=hi', tv: 'https://111movies.net/tv/{tmdbId}/{season}/{episode}?audio=hi' },
-  },
-  {
-    id: 'embedmaster', label: '⚡ Hindi Hub 3 · EmbedMaster Multi', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'EmbedMaster multi-source player with audio switcher and strict ad-free sandbox support.',
-    patterns: { movie: 'https://embedmaster.link/movie/{tmdbId}', tv: 'https://embedmaster.link/tv/{tmdbId}/{season}/{episode}' },
-  },
-  {
-    id: 'mapple', label: '⚡ Hindi Hub 4 · MappleTV Multi', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'MappleTV fast aggregator with multi-audio & sandbox support.',
-    patterns: { movie: 'https://mappletv.uk/watch/movie/{tmdbId}', tv: 'https://mappletv.uk/watch/tv/{tmdbId}-{season}-{episode}' },
-  },
-  {
-    id: '111movies', label: 'Server 11 · 111Movies', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'Clean fast player with subtitles, multi-audio picker & sandbox support.',
-    patterns: { movie: 'https://111movies.net/movie/{tmdbId}', tv: 'https://111movies.net/tv/{tmdbId}/{season}/{episode}' },
-  },
-  {
-    id: 'vidsrcsu', label: 'Server 12 · VidSrc.su', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'Fast VidSrc mirror with multi-server sources and sandbox support.',
-    patterns: { movie: 'https://vidsrc.su/embed/movie/{tmdbId}', tv: 'https://vidsrc.su/embed/tv/{tmdbId}/{season}/{episode}' },
-  },
-  {
-    id: 'vidfastin', label: 'Server 13 · VidFast India', kind: 'embed', quality: 'up to 4K', tier: 3, subs: true,
-    blurb: 'VidFast .in mirror (up to 4K) — fast routing with sandbox support.',
-    patterns: { movie: 'https://vidfast.in/movie/{tmdbId}?autoPlay=true', tv: 'https://vidfast.in/tv/{tmdbId}/{season}/{episode}?autoPlay=true' },
-  },
-  {
-    id: 'vidrock', label: 'Server 14 · VidRock', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'Backup multi-source player (runs uncaged).',
-    patterns: { movie: 'https://vidrock.net/movie/{tmdbId}', tv: 'https://vidrock.net/tv/{tmdbId}/{season}/{episode}' },
-  },
-  {
-    id: 'vidapi', label: 'Server 15 · VidAPI', kind: 'embed', quality: 'up to 1080p', tier: 2, subs: true,
-    blurb: 'Backup aggregator player (runs uncaged).',
-    patterns: { movie: 'https://vidapi.xyz/embed/movie/{tmdbId}', tv: 'https://vidapi.xyz/embed/tv/{tmdbId}/{season}/{episode}' },
   },
 ].map(unsupportedAudio);
 
-const FALLBACK_ORDER = [
-  'autoembed-multi', 'hindi-smashystream', 'vidnest', 'zxc-hindi', 'vidsrcpm', 'vidlink',
-  'smashy', 'autoembed', '2embed', 'primesrc',
-  '111movies-hindi', 'embedmaster', '111movies', 'vidsrcsu', 'vidfastin', 'vidfast', 'vidfastvc', 'videasy', 'vidrock', 'vidapi', 'mapple',
-];
+const FALLBACK_ORDER = ['autoembed-multi'];
 
 // Hosts that detect iframe sandbox and show a wall instead of playing.
-const CAGE_SNIFFERS = ['zxc-hindi', 'zxc-tamil', 'zxc-telugu', 'vidlink', 'autoembed', '2embed', 'vidrock', 'vidapi'];
+const CAGE_SNIFFERS = [];
 for (const p of FALLBACK) {
   if (p.kind === 'embed') p.sandboxOk = !CAGE_SNIFFERS.includes(p.id);
 }
 
 /**
  * Server a viewer lands on before the backend health probe answers.
- * AutoEmbed Multi-Audio (Nitro HD) as default — gives in-player Multi-Audio menu (Hindi, Telugu, Tamil) and 1080p!
+ * Nxsha Multi-Lang as unified default — carries Mahalala, Multi-bill, CastVid, Nitro, Icemango, AwsPly & StremFx.
  */
 export const DEFAULT_SERVER = 'autoembed-multi';
 

@@ -426,7 +426,7 @@ export default function DetailSheet({ item, onClose }) {
                   {data?.budget > 0 && <p><span className="text-white">Budget:</span> ${data.budget.toLocaleString()}</p>}
                   {data?.revenue > 0 && <p><span className="text-white">Box office:</span> ${data.revenue.toLocaleString()}</p>}
                   {data?.spoken_languages?.length > 0 && <p><span className="text-white">Audio languages:</span> {data.spoken_languages.map((l) => l.english_name).join(', ')}</p>}
-                  <p><span className="text-white">Watch servers:</span> AutoEmbed, VidSrc, SmashyStream, MultiEmbed, VidLink — each with dub tracks where available.</p>
+                  <p><span className="text-white">Watch server:</span> Nxsha Multi-Lang (Mahalala, Multi-bill, CastVid, Nitro, Icemango, AwsPly, StremFx) with built-in dub & server menu.</p>
                 </div>
               )}
 
