@@ -39,12 +39,12 @@ const DEFAULT_QUALITY = 'auto';
 
 /** Dub shortcuts map to embed hosts that request the language via URL param. */
 const DUB_SERVER = {
-  hi: ['vidnest', 'primesrc'],
-  ta: ['vidnest', 'primesrc', 'zxc-tamil'],
-  te: ['vidnest', 'primesrc', 'zxc-telugu'],
-  ml: ['vidnest', 'primesrc'],
-  kn: ['vidnest', 'primesrc'],
-  en: ['vidsrcpm', 'vidlink', '2embed', 'autoembed', 'smashy', 'vidnest', 'primesrc', '111movies', 'vidsrcsu', 'vidfastin', 'vidfast', 'vidfastvc', 'videasy', 'vidrock', 'vidapi'],
+  hi: ['nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'nxsha-multibill', 'autoembed-multi'],
+  ta: ['nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'autoembed-multi', 'vidnest', 'primesrc', 'zxc-tamil'],
+  te: ['nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'autoembed-multi', 'vidnest', 'primesrc', 'zxc-telugu'],
+  ml: ['nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'autoembed-multi', 'vidnest', 'primesrc'],
+  kn: ['nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'autoembed-multi', 'vidnest', 'primesrc'],
+  en: ['vidsrcpm', 'vidlink', '2embed', 'autoembed', 'smashy', 'vidnest', 'primesrc', '111movies', 'vidsrcsu', 'vidfastin', 'vidfast', 'vidfastvc', 'videasy', 'vidrock', 'vidapi', 'nxsha-nitro', 'autoembed-multi'],
 };
 const DUB_LANGS = [
   { code: 'hi', label: 'Hindi (हिन्दी)' },
@@ -104,7 +104,14 @@ export default function Player({
 }) {
   /** The last server a viewer used is where the next title starts (if still active). */
   const preferredServer = () => {
-    const saved = getPreferredServer();
+    let saved = getPreferredServer();
+    try {
+      if (saved === 'autoembed-multi' && !localStorage.getItem('zf.v3.nxsha_nitro')) {
+        localStorage.setItem('zf.v3.nxsha_nitro', '1');
+        setPreferredServer('nxsha-nitro');
+        saved = 'nxsha-nitro';
+      }
+    } catch { /* ignore */ }
     return saved && findProvider(saved) ? saved : null;
   };
   const validProp = provider && findProvider(provider) ? provider : null;
@@ -376,7 +383,7 @@ export default function Player({
     const { order } = serverRing(server);
     if (order.length <= 1) {
       setFrameKey((k) => k + 1);
-      toast('Reloading player…');
+      toast('Reloading Nxsha player…');
       return;
     }
     const seen = new Set([...triedIds, server]);
@@ -927,7 +934,7 @@ export default function Player({
               })
               .map((p) => {
                 const isCurrent = p.id === server;
-                const isMultiAudio = ['111movies-hindi', 'hindi-smashystream', 'vidnest', 'embedmaster', 'mapple', 'hls-direct', 'vidsrcpm', 'smashy', 'videasy'].includes(p.id);
+                const isMultiAudio = ['autoembed-multi', '111movies-hindi', 'hindi-smashystream', 'vidnest', 'embedmaster', 'mapple', 'hls-direct', 'vidsrcpm', 'smashy', 'videasy'].includes(p.id);
                 const resolved = buildSource(p.id, { tmdbId, type, season, episode, youtubeKey }).provider;
                 const popsAds = blockPopups && resolved?.sandboxOk === false;
                 return (

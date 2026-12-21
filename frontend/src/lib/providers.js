@@ -26,6 +26,31 @@ function unsupportedAudio(provider) {
 const FALLBACK = [
   { id: 'trailer', label: 'HD Trailer', kind: 'trailer', quality: '1080p', tier: 2, blurb: 'Trailer listed by TMDB. Availability and embedding permission depend on YouTube and the uploader.', patterns: null },
   {
+    id: 'nxsha-nitro', label: '⚡ Hindi Hub 1 · Nitro - [Multi-Lang]', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
+    blurb: 'Nxsha Nitro Multi-Language server (Hindi / Multi-Audio, fast startup, strict ad-free sandbox).',
+    patterns: { movie: 'https://nxsha.space/embed/movie/{tmdbId}?server=Nitro%20-%20%5BMulti-Lang%5D', tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?server=Nitro%20-%20%5BMulti-Lang%5D' },
+  },
+  {
+    id: 'nxsha-awsply', label: '⚡ Hindi Hub 2 · AwsPly - [Multi-Lang]', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
+    blurb: 'Nxsha AwsPly Multi-Language server (Hindi / Multi-Audio, strict ad-free sandbox).',
+    patterns: { movie: 'https://nxsha.space/embed/movie/{tmdbId}?server=AwsPly-%5BMulti-Lang%5D', tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?server=AwsPly-%5BMulti-Lang%5D' },
+  },
+  {
+    id: 'nxsha-mahalala', label: '⚡ Hindi Hub 3 · Mahalala - [Multi-Lang]', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
+    blurb: 'Nxsha Mahalala Multi-Language server (Hindi / Multi-Audio, strict ad-free sandbox).',
+    patterns: { movie: 'https://nxsha.space/embed/movie/{tmdbId}?server=Mahalala%20-%20%5BMulti-Lang%5D', tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?server=Mahalala%20-%20%5BMulti-Lang%5D' },
+  },
+  {
+    id: 'nxsha-multibill', label: '⚡ Hindi Hub 4 · Multi-bill - [Multi-Lang]', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
+    blurb: 'Nxsha Multi-bill Multi-Language server (Hindi / Multi-Audio, strict ad-free sandbox).',
+    patterns: { movie: 'https://nxsha.space/embed/movie/{tmdbId}?server=Multi-bill-%5BMulti-Lang%5D', tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?server=Multi-bill-%5BMulti-Lang%5D' },
+  },
+  {
+    id: 'autoembed-multi', label: '🔥 Nxsha · Auto Multi-Lang', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
+    blurb: 'Nxsha Multi-Language player with built-in server menu (Nitro, AwsPly, Mahalala, Multi-bill, CastVid, Icemango, StremFx).',
+    patterns: { movie: 'https://nxsha.space/embed/movie/{tmdbId}', tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}' },
+  },
+  {
     id: 'zxc-tamil', label: '⚡ Tamil Dub', kind: 'embed', quality: '1080p', tier: 2, subs: true,
     blurb: 'Tamil Dub priority stream (?dubLang=ta).',
     patterns: { movie: 'https://zxcstream.cc/player/movie/{tmdbId}?dubLang=ta', tv: 'https://zxcstream.cc/player/tv/{tmdbId}/{season}/{episode}?dubLang=ta' },
@@ -113,6 +138,7 @@ const FALLBACK = [
 ].map(unsupportedAudio);
 
 const FALLBACK_ORDER = [
+  'nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'nxsha-multibill', 'autoembed-multi',
   'vidsrcpm', 'vidlink', 'smashy', 'autoembed', '2embed', 'vidnest', 'primesrc',
   '111movies', 'vidsrcsu', 'vidfastin', 'vidfast', 'vidfastvc', 'videasy', 'vidrock', 'vidapi',
 ];
@@ -127,7 +153,7 @@ for (const p of FALLBACK) {
  * Server a viewer lands on before the backend health probe answers.
  * Nitro - [Multi-Lang] leads so shows don't get stuck on Multi-bill's infinite spinner.
  */
-export const DEFAULT_SERVER = 'vidsrcpm';
+export const DEFAULT_SERVER = 'nxsha-nitro';
 
 let registry = null;
 let healthPromise = null;

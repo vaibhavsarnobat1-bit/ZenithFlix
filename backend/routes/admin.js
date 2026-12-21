@@ -604,6 +604,11 @@ router.post('/settings/cache/clear', requireRole('SUPER_ADMIN'), async (req, res
 /* ── Server Health Check ─────────────────────────────────────────── */
 // Dubbing languages supported per provider (derived from patterns)
 const DUBBING_MAP = {
+  'nxsha-nitro':     ['Hindi', 'English', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
+  'nxsha-awsply':    ['Hindi', 'English', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
+  'nxsha-mahalala':  ['Hindi', 'English', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
+  'nxsha-multibill': ['Hindi', 'English', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
+  'autoembed-multi': ['Hindi', 'English', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
   'vidnest':         ['Hindi', 'Tamil', 'Telugu', 'Malayalam', 'Kannada'],
   'primesrc':        ['Hindi', 'English'],
   'zxc-tamil':       ['Tamil'],
