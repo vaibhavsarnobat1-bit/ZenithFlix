@@ -304,66 +304,6 @@ const PROVIDERS = [
     blurb: 'Trailer listed by TMDB. Availability and embedding permission depend on YouTube and the uploader.',
     quality: '1080p',
   }),
-  P('nxsha-nitro', '⚡ Hindi Hub 1 · Nitro - [Multi-Lang]', {
-    kind: 'embed',
-    blurb: 'Nxsha Nitro Multi-Language server (Hindi / Multi-Audio, fast startup, strict ad-free sandbox).',
-    quality: '1080p',
-    tier: 1,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}?server=Nitro%20-%20%5BMulti-Lang%5D',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?server=Nitro%20-%20%5BMulti-Lang%5D',
-    },
-  }),
-  P('nxsha-awsply', '⚡ Hindi Hub 2 · AwsPly - [Multi-Lang]', {
-    kind: 'embed',
-    blurb: 'Nxsha AwsPly Multi-Language server (Hindi / Multi-Audio, strict ad-free sandbox).',
-    quality: '1080p',
-    tier: 1,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}?server=AwsPly-%5BMulti-Lang%5D',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?server=AwsPly-%5BMulti-Lang%5D',
-    },
-  }),
-  P('nxsha-mahalala', '⚡ Hindi Hub 3 · Mahalala - [Multi-Lang]', {
-    kind: 'embed',
-    blurb: 'Nxsha Mahalala Multi-Language server (Hindi / Multi-Audio, strict ad-free sandbox).',
-    quality: '1080p',
-    tier: 1,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}?server=Mahalala%20-%20%5BMulti-Lang%5D',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?server=Mahalala%20-%20%5BMulti-Lang%5D',
-    },
-  }),
-  P('nxsha-multibill', '⚡ Hindi Hub 4 · Multi-bill - [Multi-Lang]', {
-    kind: 'embed',
-    blurb: 'Nxsha Multi-bill Multi-Language server (Hindi / Multi-Audio, strict ad-free sandbox).',
-    quality: '1080p',
-    tier: 1,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}?server=Multi-bill-%5BMulti-Lang%5D',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}?server=Multi-bill-%5BMulti-Lang%5D',
-    },
-  }),
-  P('autoembed-multi', '🔥 Nxsha · Auto Multi-Lang', {
-    kind: 'embed',
-    blurb: 'Nxsha Multi-Language player with built-in server menu (Nitro, AwsPly, Mahalala, Multi-bill, CastVid, Icemango, StremFx).',
-    quality: '1080p',
-    tier: 1,
-    subs: true,
-    sandboxOk: true,
-    patterns: {
-      movie: 'https://nxsha.space/embed/movie/{tmdbId}',
-      tv: 'https://nxsha.space/embed/tv/{tmdbId}/{season}/{episode}',
-    },
-  }),
   P('zxc-tamil', '⚡ Server: Tamil Dub', {
     kind: 'embed',
     blurb: 'Tamil Dub priority stream from ZXCStream.',
@@ -529,7 +469,6 @@ const PROVIDERS = [
 ];
 
 const FALLBACK_ORDER = [
-  'nxsha-nitro', 'nxsha-awsply', 'nxsha-mahalala', 'nxsha-multibill', 'autoembed-multi',
   'vidsrcpm', 'vidlink', 'smashy', 'autoembed', '2embed', 'vidnest', 'primesrc',
   '111movies', 'vidsrcsu', 'vidfastin', 'vidfast', 'vidfastvc', 'videasy', 'vidrock', 'vidapi',
 ];
@@ -772,7 +711,7 @@ export default async function handler(req, res) {
 
     if (pathname.includes('/proxy/providers')) {
       return send(res, 200, {
-        default: 'autoembed-multi',
+        default: 'vidsrcpm',
         providers: PROVIDERS,
         fallbackOrder: FALLBACK_ORDER,
       });
