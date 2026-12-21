@@ -11,6 +11,7 @@ const tmdbRoutes = require('./routes/tmdb');
 const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
 const groupRoutes = require('./routes/groups');
+const sportsRoutes = require('./routes/sports');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET, ADMIN_ROLES } = require('./middleware/adminAuth');
 const { createRateLimiter } = require('./middleware/rateLimit');
@@ -104,6 +105,7 @@ function publicHttps(value, originOnly = false) {
 app.locals.io = io;
 app.use('/api/proxy', proxyRoutes);
 app.use('/api/tmdb', tmdbRoutes);
+app.use('/api/sports', sportsRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', groupRoutes);

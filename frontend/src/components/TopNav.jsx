@@ -12,6 +12,7 @@ const LINKS = [
   { to: '/', label: 'Home' },
   { to: '/catalog/movie', label: 'Movies' },
   { to: '/catalog/tv', label: 'Series' },
+  { to: '/sports', label: 'Sports' },
   { to: '/new', label: 'New & Popular' },
   { to: '/my-list', label: 'My List' },
 ];

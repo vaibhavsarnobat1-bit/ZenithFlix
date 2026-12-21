@@ -80,6 +80,11 @@ export const tmdb = {
   meta: () => http.get('/tmdb/meta').then((r) => r.data),
 };
 
+/* Sports score board — cricket + football cards. Scores only, no stream. */
+export const sports = {
+  live: () => http.get('/sports/live', { timeout: 20000 }).then((r) => r.data),
+};
+
 export const player = {
   providers: () => http.get('/proxy/providers').then((r) => r.data),
   health: () => http.get('/health').then((r) => r.data),

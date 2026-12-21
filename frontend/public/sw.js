@@ -78,6 +78,7 @@ const AD_DOMAINS = [
   'juicyads.com',
   'traffic-media.co',
   'adsterra.com',
+  'scrivantath.com',
   'pushcrew.com',
   'onesignal.com',
   'hilltopads.com',
@@ -125,7 +126,7 @@ const AD_TLDS = new Set([
   'icu', 'cyou', 'xyz', 'gq', 'cf', 'tk', 'ml', 'ga',
 ]);
 
-const AD_KEYWORDS = ['popunder', 'popads', 'clickunder', 'adsterra', 'propeller', 'exoclick', 'adserver', 'pulsevideo', 'yourbestplace', 'aaads', 'bestplace'];
+const AD_KEYWORDS = ['popunder', 'popads', 'clickunder', 'adsterra', 'scrivantath', 'propeller', 'exoclick', 'adserver', 'pulsevideo', 'yourbestplace', 'aaads', 'bestplace'];
 
 const isAdUrl = (urlStr) => {
   try {

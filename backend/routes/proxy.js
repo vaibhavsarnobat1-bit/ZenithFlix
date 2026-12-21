@@ -26,7 +26,7 @@ const UA =
    ────────────────────────────────────────────────────────────── */
 const AD_DOMAINS = [
   'popads', 'popcash', 'propellerads', 'adcash', 'exoclick', 'trafficjunky',
-  'juicyads', 'hilltopads', 'adsterra', 'mgid', 'revcontent', 'taboola',
+  'juicyads', 'hilltopads', 'adsterra', 'scrivantath', 'mgid', 'revcontent', 'taboola',
   'outbrain', 'doubleclick', 'googleads', 'googlesyndication', 'adsbygoogle',
   'adsystem', 'adnxs', 'advertising', 'popunder', 'pounder', 'onclick',
   'clickunder', 'trackad', 'adservice', 'adtrack', 'smartadserver', 'openx',
@@ -46,7 +46,7 @@ const AD_DOMAINS = [
  */
 const AD_PATTERNS = [
   'popunder', 'popads', 'clickunder', 'onclick', 'popcash', 'adcash',
-  'exoclick', 'propellerads', 'adsterra', 'hilltopads', 'juicyads',
+  'exoclick', 'propellerads', 'adsterra', 'scrivantath', 'hilltopads', 'juicyads',
   'trafficjunky', 'trafficstars', 'revcontent', 'adsbygoogle', 'googletag',
   'adserver', 'eval(atob',
 ];
@@ -670,7 +670,7 @@ function stealthJs(proxyBase, origin) {
   var SELF = location.origin;
   var HOME = ${JSON.stringify(String(origin))};
   var UPSTREAM = /(autoembed|vidsrc|smashystream|multiembed|vidlink|vidfast|2embed|wsrv)/i;
-  var AD = ['popads','popcash','exoclick','adcash','propellerads','adsterra','clickunder','onclick','hilltopads','juicyads','trafficjunky','googlesyndication','doubleclick','adnetwork','taboola','mgid','mc.yandex','metrika','hotlog','histats'];
+  var AD = ['popads','popcash','exoclick','adcash','propellerads','adsterra','scrivantath','clickunder','onclick','hilltopads','juicyads','trafficjunky','googlesyndication','doubleclick','adnetwork','taboola','mgid','mc.yandex','metrika','hotlog','histats'];
 
   var SHADY = ['cfd','qpon','icu','sbs','top','buzz','beauty','monster','hair','skint','auto','tackles','webcam','play','quest','rest','bond','fit'];
 

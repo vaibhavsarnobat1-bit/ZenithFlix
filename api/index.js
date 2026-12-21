@@ -13,9 +13,11 @@ if (!process.env.TMDB_API_KEY) {
 
 const tmdbRoutes = require('../backend/routes/tmdb');
 const proxyRoutes = require('../backend/routes/proxy');
+const sportsRoutes = require('../backend/routes/sports');
 
 app.use('/api/tmdb', tmdbRoutes);
 app.use('/api/proxy', proxyRoutes);
+app.use('/api/sports', sportsRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({

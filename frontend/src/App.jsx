@@ -19,6 +19,7 @@ import { spring, useMotionSafe } from './lib/motion';
 const Browse = lazy(() => import('./pages/Browse'));
 const Catalog = lazy(() => import('./pages/Catalog'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
+const Sports = lazy(() => import('./pages/Sports'));
 const Watch = lazy(() => import('./pages/Watch'));
 const TheatreRoom = lazy(() => import('./pages/TheatreRoom'));
 const GroupCreation = lazy(() => import('./pages/GroupCreation'));
@@ -74,7 +75,7 @@ const AD_BLOCK_HOSTS = new Set([
   'dtscout.com', 'pemsrv.com', 'magsrv.com', 'tsyndicate.com', 'realsrv.com',
   'wpadmngr.com', 'twinrdengine.com', 'bebi.com', 'adsco.re', 'bmf24.com',
   'a-ads.com', 'popunderjs.com', 'onclkds.com', 'doubleclick.net',
-  'googlesyndication.com', 'adsterra.com', 'exoclick.com', 'propellerads.com',
+  'googlesyndication.com', 'adsterra.com', 'scrivantath.com', 'exoclick.com', 'propellerads.com',
   'popcash.net', 'popads.net', 'monetag.com', 'ad-maven.com', 'admaven.com',
   'onclickbright.com', 'onclickalgo.com', 'adsrvr.org', 'trafficfactory.biz',
   'trafficjunky.com', 'galaksion.com', 'yllix.com', 'bidvertiser.com',
@@ -91,7 +92,7 @@ function isAdUrl(urlStr) {
     for (const d of AD_BLOCK_HOSTS) if (host.endsWith('.' + d)) return true;
     const tld = host.split('.').pop();
     if (tld && AD_BLOCK_TLDS.has(tld)) return true;
-    if (['popunder','popads','clickunder','yourbestplace','pulsevideo','adsterra','propeller','exoclick','monetag'].some((kw) => urlStr.toLowerCase().includes(kw))) return true;
+    if (['popunder','popads','clickunder','yourbestplace','pulsevideo','adsterra','scrivantath','propeller','exoclick','monetag'].some((kw) => urlStr.toLowerCase().includes(kw))) return true;
     return false;
   } catch { return false; }
 }
@@ -280,6 +281,7 @@ function Shell() {
             <Route path="/my-list" element={<Page scope="My List"><Catalog mode="my-list" /></Page>} />
             <Route path="/my-list/:type" element={<Page scope="My List"><Catalog mode="my-list" /></Page>} />
             <Route path="/search" element={<Page scope="Search"><SearchPage /></Page>} />
+            <Route path="/sports" element={<Page scope="Sports"><Sports /></Page>} />
             <Route path="/watch/:type/:id" element={<Page scope="Player"><Watch /></Page>} />
             <Route path="/room/:roomId" element={<Page scope="Watch party"><TheatreRoom /></Page>} />
             <Route path="/create-group" element={<Page scope="Create room"><GroupCreation /></Page>} />
