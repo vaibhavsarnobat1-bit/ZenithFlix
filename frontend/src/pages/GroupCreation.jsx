@@ -19,7 +19,7 @@ const YoutubeIcon = ({ className }) => (
 );
 
 const TABS = [
-  { id: 'library', label: 'ZenithFlix Library', icon: Film, hint: 'Pick from the live TMDB catalogue' },
+  { id: 'library', label: 'ZenithFlix Library', icon: Film, hint: 'Pick from the live catalogue' },
   { id: 'youtube', label: 'YouTube', icon: YoutubeIcon, hint: 'Paste any YouTube link' },
   { id: 'screen', label: 'Screen Preview', icon: Monitor, hint: 'Local preview only — remote screen delivery is not implemented' },
 ];
@@ -87,7 +87,7 @@ function LibraryPicker({ picked, setPicked, season, setSeason, episode, setEpiso
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={query ? 'Searching TMDB…' : 'Search a film or series, or pick from trending'}
+          placeholder={query ? 'Searching…' : 'Search a film or series, or pick from trending'}
           className="w-full rounded-xl border border-white/10 bg-black/45 py-3 pl-10 pr-3 text-sm text-white outline-none transition-colors placeholder:text-textMuted/60 focus:border-primary/50"
         />
       </div>
@@ -130,7 +130,7 @@ function LibraryPicker({ picked, setPicked, season, setSeason, episode, setEpiso
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-sm font-bold text-white">{titleOf(picked)}</p>
               <p className="mt-0.5 text-[11px] text-textMuted">
-                {type === 'tv' ? 'Series' : 'Film'} · {yearOf(picked) || '—'} · TMDB {picked.id}
+                {type === 'tv' ? 'Series' : 'Film'} · {yearOf(picked) || '—'} · #{picked.id}
               </p>
               {type === 'tv' && (
                 <div className="mt-2 flex flex-wrap items-center gap-3">

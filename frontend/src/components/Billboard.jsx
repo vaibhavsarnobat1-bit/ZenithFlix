@@ -289,7 +289,7 @@ export default function Billboard({ seeds, onOpen }) {
                   <span className="text-[11px] leading-tight text-textMuted">
                     {detail.vote_count.toLocaleString()}
                     <br />
-                    TMDB votes
+                    votes
                   </span>
                 )}
               </div>

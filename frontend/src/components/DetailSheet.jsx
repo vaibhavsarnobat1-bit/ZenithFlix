@@ -66,7 +66,7 @@ function Episodes({ seriesId, season, onPlayEpisode }) {
   }
 
   const episodes = data?.episodes || [];
-  if (!episodes.length) return <p className="py-4 text-sm text-textMuted">TMDB has no episodes listed for this season yet.</p>;
+  if (!episodes.length) return <p className="py-4 text-sm text-textMuted">No episodes listed for this season yet.</p>;
 
   return (
     <motion.div variants={stagger(0, 0.05)} initial="hidden" animate="show" className="space-y-2">

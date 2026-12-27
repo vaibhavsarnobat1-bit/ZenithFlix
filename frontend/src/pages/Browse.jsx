@@ -138,7 +138,7 @@ export default function Browse() {
 
           {error && (
             <div className="mx-[4vw] -mt-4 mb-4 rounded-xl border border-gold/30 bg-gold/[0.07] px-4 py-3 text-[12.5px] text-gold">
-              Catalogue feed failed: {String(error)}. Backend proxy needs a valid <code className="tabular">TMDB_API_KEY</code> in <code>backend/.env</code>.
+              Catalogue feed failed: {String(error)}. Please try again in a moment.
             </div>
           )}
 
@@ -264,7 +264,7 @@ export default function Browse() {
 
             <p className="mt-8 flex items-center justify-center gap-2 px-[4vw] text-center text-[11px] leading-relaxed text-textMuted">
               <ListVideo className="h-3.5 w-3.5" />
-              Metadata &amp; artwork from TMDB. Playback uses third-party embed servers that may be unavailable or carry their own restrictions.
+              Playback uses third-party embed servers that may be unavailable or carry their own restrictions.
             </p>
 
             {/* ── signature: compact glowing pill, pops in when you scroll to the end ── */}

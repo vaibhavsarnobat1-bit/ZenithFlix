@@ -140,7 +140,7 @@ export default function Catalog({ mode = 'discover' }) {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-primary">
-            <Sparkles className="h-3 w-3" /> {mode === 'my-list' ? 'Saved by you' : `TMDB · ${localeKey}`}
+            <Sparkles className="h-3 w-3" /> {mode === 'my-list' ? 'Saved by you' : `${localeKey}`}
           </div>
           <h1 className="font-display text-[28px] font-extrabold tracking-tighter2 text-white sm:text-[34px]">{heading}</h1>
         </div>

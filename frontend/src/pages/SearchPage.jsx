@@ -152,7 +152,7 @@ export default function SearchPage() {
 
             {shown.length === 0 && !loading ? (
               <div className="mt-8">
-                <EmptyState icon={Search} title={`Nothing found for “${q}”`} hint="TMDB titles are matched by name — try the English title or fewer words." />
+                <EmptyState icon={Search} title={`Nothing found for “${q}”`} hint="Titles are matched by name — try the English title or fewer words." />
               </div>
             ) : (
               <motion.div

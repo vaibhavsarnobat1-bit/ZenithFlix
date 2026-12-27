@@ -24,7 +24,7 @@ function unsupportedAudio(provider) {
 }
 
 const FALLBACK = [
-  { id: 'trailer', label: 'HD Trailer', kind: 'trailer', quality: '1080p', tier: 2, blurb: 'Trailer listed by TMDB. Availability and embedding permission depend on YouTube and the uploader.', patterns: null },
+  { id: 'trailer', label: 'HD Trailer', kind: 'trailer', quality: '1080p', tier: 2, blurb: 'Official trailer. Availability and embedding permission depend on YouTube and the uploader.', patterns: null },
   {
     id: 'nxsha-nitro', label: '⚡ Hindi Hub 1 · Nitro - [Multi-Lang]', kind: 'embed', quality: '1080p', tier: 1, subs: true, sandboxOk: true,
     blurb: 'Nxsha Nitro Multi-Language server (Hindi / Multi-Audio, fast startup, strict ad-free sandbox).',
@@ -231,7 +231,7 @@ export function buildSource(providerId, args) {
   if (!provider) return { ok: false, reason: `Server "${providerId}" is not in the registry`, langApplied: false };
 
   if (provider.kind === 'trailer') {
-    if (!args.youtubeKey) return { ok: false, reason: 'No official trailer on TMDB for this title', langApplied: false };
+    if (!args.youtubeKey) return { ok: false, reason: 'No official trailer available for this title', langApplied: false };
     // YouTube throws "Error 153" when enablejsapi is on but the player cannot
     // resolve its embedding origin, so always pass it explicitly.
     const origin = typeof window === 'undefined' ? '' : `&origin=${encodeURIComponent(window.location.origin)}`;

@@ -91,7 +91,7 @@ function QueuePanel({ onClose, onPick }) {
     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={spring.soft} className="max-h-[35dvh] flex-shrink-0 overflow-y-auto border-b border-white/[0.07] bg-black/55 backdrop-blur-xl">
       <div className="flex items-center gap-2 px-4 py-3">
         {busy ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary border-t-transparent" /> : <Search className="h-3.5 w-3.5 text-textMuted" />}
-        <input autoFocus aria-label="Search for a title" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search TMDB to queue for the room…" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-textMuted/60" />
+        <input autoFocus aria-label="Search for a title" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search to queue for the room…" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-textMuted/60" />
         <button onClick={onClose} className="p-1.5 text-textMuted hover:text-white" aria-label="Close title search"><X className="h-4 w-4" /></button>
       </div>
       {q.trim().length > 1 && (
@@ -103,7 +103,7 @@ function QueuePanel({ onClose, onPick }) {
               <p className="truncate px-1.5 pb-1.5 text-[9px] uppercase tracking-wide text-textMuted">{mediaTypeOf(m)} · {yearOf(m)}</p>
             </button>
           ))}
-          {!rows.length && !busy && <p className="py-4 text-xs text-textMuted">Nothing on TMDB for “{q}”.</p>}
+          {!rows.length && !busy && <p className="py-4 text-xs text-textMuted">Nothing found for “{q}”.</p>}
         </div>
       )}
     </motion.div>

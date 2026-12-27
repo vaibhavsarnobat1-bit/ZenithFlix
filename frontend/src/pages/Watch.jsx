@@ -214,7 +214,7 @@ export default function Watch() {
         <EmptyState
           icon={Play}
           title="We could not load this title"
-          hint="The TMDB proxy did not answer. Check that the backend is running on port 5000 and that TMDB_API_KEY is set."
+          hint="The catalogue service did not answer. Please check your connection and try again."
           action={
             <button onClick={() => navigate('/')} className="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primaryLight">
               Back to catalogue
@@ -459,7 +459,7 @@ export default function Watch() {
                         </motion.button>
                       );
                     })}
-                    {!episodes.length && <p className="text-sm text-textMuted">TMDB has no episodes for season {season} yet.</p>}
+                    {!episodes.length && <p className="text-sm text-textMuted">No episodes listed for season {season} yet.</p>}
                   </motion.div>
                 </div>
               )}

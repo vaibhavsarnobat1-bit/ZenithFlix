@@ -343,7 +343,7 @@ export default function TopNav() {
                   {query.trim().length > 1 && (
                     <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-[110] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/12 bg-[#0a0a0f]/98 p-2 shadow-cinema backdrop-blur-xl sm:left-auto sm:w-[min(420px,86vw)]">
                       {(results || []).length === 0 ? (
-                        <p className="px-3 py-6 text-center text-sm text-textMuted">{busy ? 'Searching TMDB…' : 'Nothing found for that.'}</p>
+                        <p className="px-3 py-6 text-center text-sm text-textMuted">{busy ? 'Searching…' : 'Nothing found for that.'}</p>
                       ) : (
                         (results || []).map((r) => (
                           <button

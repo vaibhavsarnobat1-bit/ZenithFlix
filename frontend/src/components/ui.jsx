@@ -48,7 +48,7 @@ export function RatingRing({ value, size = 40 }) {
   const c = 2 * Math.PI * r;
   const hue = v >= 8 ? 145 : v >= 6.5 ? 90 : v >= 5 ? 40 : 355;
   return (
-    <div className="relative grid place-items-center" style={{ width: size, height: size }} title={`${v.toFixed(1)} / 10 on TMDB`}>
+    <div className="relative grid place-items-center" style={{ width: size, height: size }} title={`${v.toFixed(1)} / 10`}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.12)" strokeWidth="3" fill="none" />
         <motion.circle
