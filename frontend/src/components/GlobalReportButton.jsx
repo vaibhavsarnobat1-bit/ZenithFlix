@@ -61,11 +61,14 @@ export default function GlobalReportButton() {
       <button
         type="button"
         onClick={() => { setOpen(true); setError(''); setDone(false); }}
-        title="Report an issue on this page"
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[80] flex items-center gap-1.5 rounded-full border border-white/15 bg-black/80 px-3.5 py-2 text-xs font-bold text-textSub shadow-cinema backdrop-blur-xl transition hover:border-primary/50 hover:bg-primary/20 hover:text-white"
+        title="Report Issue"
+        aria-label="Report Issue"
+        className="group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[80] flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/80 text-textSub shadow-cinema backdrop-blur-xl transition-all hover:w-auto hover:gap-1.5 hover:border-primary/50 hover:bg-primary/25 hover:px-3 hover:text-white active:scale-95"
       >
-        <Flag className="h-3.5 w-3.5 text-primaryLight" />
-        <span className="hidden sm:inline">Report Issue</span>
+        <Flag className="h-3.5 w-3.5 flex-shrink-0 text-primaryLight" />
+        <span className="hidden max-w-0 overflow-hidden whitespace-nowrap text-xs font-bold transition-all duration-200 group-hover:inline group-hover:max-w-[120px]">
+          Report
+        </span>
       </button>
 
       {open && (
