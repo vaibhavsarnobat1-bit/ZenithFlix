@@ -182,15 +182,38 @@ export const streamDateLabel = (details) => {
 };
 
 /**
- * Determine whether a title is a theatre CAM print or official HD (1080p/Web-DL).
- * - Series are always streamed digitally (HD).
- * - Movies released 18+ days ago or having digital circulation (votes >= 100) are Full HD.
- * - Brand-new theatrical releases show CAM, and automatically transition to HD as soon as digital Web-DL arrives.
+ * Determine whether a title is still in its theatrical CAM window or has an
+ * official Digital/Physical HD release.
+ * - Series are always digital (HD).
+ * - When `release_dates` metadata is available, checks for any Digital (type 4)
+ *   or Physical (type 5) release date <= now → automatically flips to HD as
+ *   soon as the official digital/VOD release drops.
+ * - Falls back to release-age + vote heuristic for lightweight list cards.
+ * Note: actual video stream quality depends on the selected third-party server.
  */
 export const printQualityOf = (t) => {
   if (!t) return 'HD';
   const type = mediaTypeOf(t);
   if (type === 'tv') return 'HD';
+
+  const now = Date.now();
+
+  // Check exact Digital (4) or Physical (5) release dates when details are loaded
+  const regions = t.release_dates?.results;
+  if (Array.isArray(regions) && regions.length > 0) {
+    let hasDigitalOrPhysical = false;
+    let hasTheatrical = false;
+    for (const r of regions) {
+      for (const rd of r?.release_dates || []) {
+        const ts = rd?.release_date ? new Date(rd.release_date).getTime() : NaN;
+        if (isNaN(ts) || ts > now) continue;
+        if (rd.type === 4 || rd.type === 5) hasDigitalOrPhysical = true;
+        else if (rd.type === 2 || rd.type === 3) hasTheatrical = true;
+      }
+    }
+    if (hasDigitalOrPhysical) return 'HD';
+    if (hasTheatrical) return 'CAM';
+  }
 
   const rel = t.release_date || t.first_air_date;
   if (!rel) return 'HD';
@@ -198,11 +221,7 @@ export const printQualityOf = (t) => {
   const relTime = new Date(rel).getTime();
   if (isNaN(relTime)) return 'HD';
 
-  const now = Date.now();
   const diffDays = (now - relTime) / (1000 * 60 * 60 * 24);
-
-  // If movie is upcoming or in its first 18 days of theatre release with low vote count (<100),
-  // it is in the theatrical CAM window. Once digital release drops, it automatically shows HD.
   const votes = Number(t.vote_count) || 0;
   if (diffDays < 18 && votes < 100) {
     return 'CAM';
