@@ -6,7 +6,7 @@ import DetailSheet from '../components/DetailSheet';
 import Row from '../components/Row';
 import Billboard from '../components/Billboard';
 import { LogoMark } from '../components/Logo3D';
-import { tmdb } from '../lib/api';
+import { getCachedHomeFeeds, tmdb } from '../lib/api';
 import { PARTY_ORIGIN, mediaTypeOf } from '../lib/config';
 import { usePrefs } from '../context/Prefs';
 import { spring, stagger, item3d, splitLetters, letter } from '../lib/motion';
@@ -45,8 +45,15 @@ const GENRE_CHIPS = [
 export default function Browse() {
   const navigate = useNavigate();
   const { localeKey, list, continueWatching } = usePrefs();
-  const [feeds, setFeeds] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [feeds, setFeeds] = useState(() => {
+    const p = getCachedHomeFeeds(PLAN.slice(0, 4).map((x) => x.name)) || [];
+    const s = getCachedHomeFeeds(PLAN.slice(4).map((x) => x.name)) || [];
+    return [...p, ...s];
+  });
+  const [loading, setLoading] = useState(() => {
+    const p = getCachedHomeFeeds(PLAN.slice(0, 4).map((x) => x.name));
+    return !(p && p.length);
+  });
   const [sheet, setSheet] = useState(null);
   const [error, setError] = useState(null);
 
@@ -54,11 +61,19 @@ export default function Browse() {
 
   /* One request per group, not per row: on the hosted build every call is a
      round trip to a cold-starting function, so twelve calls meant twelve
-     chances to wait. Priority rows first, the rest a tick later. */
+     chances to wait. Hydrate synchronously from cache, then refresh silently. */
   useEffect(() => {
     let dead = false;
-    setFeeds([]);
-    setLoading(true);
+    const cachedP = getCachedHomeFeeds(PLAN.slice(0, 4).map((x) => x.name)) || [];
+    const cachedS = getCachedHomeFeeds(PLAN.slice(4).map((x) => x.name)) || [];
+    const hasCache = cachedP.some((f) => f.results?.length);
+    if (hasCache) {
+      setFeeds([...cachedP, ...cachedS]);
+      setLoading(false);
+    } else {
+      setFeeds([]);
+      setLoading(true);
+    }
     setError(null);
     let pending = 2;
 
@@ -79,7 +94,10 @@ export default function Browse() {
         })
         .catch((e) => {
           if (!dead) {
-            setFeeds((prev) => [...prev, ...plan.map((p) => ({ name: p.name, results: [] }))]);
+            setFeeds((prev) => {
+              const existing = new Set(prev.map((f) => f.name));
+              return [...prev, ...plan.filter((p) => !existing.has(p.name)).map((p) => ({ name: p.name, results: [] }))];
+            });
             setError((prev) => prev || e?.response?.data?.detail || e.message);
           }
         })
@@ -93,7 +111,7 @@ export default function Browse() {
 
     const timer = setTimeout(() => {
       if (!dead) fetchGroup(secondary);
-    }, 150);
+    }, 120);
 
     return () => {
       dead = true;
@@ -143,17 +161,19 @@ export default function Browse() {
               } />
             )}
 
-            {named.map((row) => (
-              <Row
-                key={row.name}
-                name={row.name}
-                headline={row.headline}
-                items={row.items}
-                rank={row.rank}
-                loading={!row.ready}
-                onOpen={openSheet}
-              />
-            ))}
+            {named.map((row, idx) =>
+              !row.ready && idx >= 3 ? null : (
+                <Row
+                  key={row.name}
+                  name={row.name}
+                  headline={row.headline}
+                  items={row.items}
+                  rank={row.rank}
+                  loading={!row.ready}
+                  onOpen={openSheet}
+                />
+              )
+            )}
 
             {/* browse by genre */}
             <section className="mt-8 px-[4vw]">

@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence, useAnimation } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Check, Info, Play, Plus, Tv, Zap } from 'lucide-react';
 import { mediaTypeOf, poster, ratingOf, titleOf, yearOf, printQualityOf } from '../lib/config';
 import { usePrefs } from '../context/Prefs';
-import { spring, stagger, item, tiltCard, layerUp, iconOrbit } from '../lib/motion';
 import { Badge, QualityBadge, SmartImage, toast } from './ui';
 
 /* ─────────────────────────────────────────────────────────────
@@ -58,14 +56,12 @@ export function TitleCard({ title, index = 0, variant = 'poster', progress, onOp
       onPointerLeave={(e) => e.pointerType === 'mouse' && setHovered(false)}
       className="group relative w-[clamp(140px,17vw,190px)] flex-shrink-0 snap-start"
     >
-      <motion.div
+      <div
         onClick={open}
-        whileTap={{ scale: 0.97 }}
-        transition={spring.snappy}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(e)}
-        className={`depth-frame relative cursor-pointer select-none overflow-hidden rounded-xl border bg-surface shadow-card transition-colors duration-300 ${
+        className={`depth-frame relative cursor-pointer select-none overflow-hidden rounded-xl border bg-surface shadow-card transition-colors duration-200 active:scale-[0.97] ${
           hovered ? 'border-primary/45 shadow-lift' : 'border-white/[0.06]'
         } ${variant === 'landscape' ? 'aspect-video' : 'aspect-[2/3]'}`}
       >
@@ -104,66 +100,55 @@ export function TitleCard({ title, index = 0, variant = 'poster', progress, onOp
           </div>
         )}
 
-        {/* hover reveal */}
-        <AnimatePresence>
-          {hovered && (
-            <motion.div
-              initial={{ opacity: 0, y: 14, rotateX: -18 }}
-              animate={{ opacity: 1, y: 0, rotateX: 0 }}
-              exit={{ opacity: 0, y: 10, rotateX: -12 }}
-              transition={spring.soft}
-              style={layerUp}
-              className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black via-black/85 to-transparent px-2.5 pb-2.5 pt-7"
-            >
-              <div className="mb-2 line-clamp-2 text-[12px] font-semibold leading-snug text-white">{label}</div>
-              <div className="flex items-center gap-1.5">
-                <motion.button
-                  onClick={go}
-                  {...iconOrbit}
-                  aria-label={`Play ${label}`}
-                  className="grid h-8 w-8 place-items-center rounded-full bg-primary text-white shadow-glow-sm"
-                >
-                  <Play className="ml-0.5 h-3.5 w-3.5 fill-white" />
-                </motion.button>
-                <motion.button
-                  onClick={save}
-                  {...iconOrbit}
-                  aria-label={saved ? 'Remove from My List' : 'Add to My List'}
-                  className={`grid h-8 w-8 place-items-center rounded-full border backdrop-blur-sm transition-colors ${
-                    saved ? 'border-lime/50 bg-lime/15 text-lime' : 'border-white/25 bg-white/5 text-white hover:bg-white/15'
-                  }`}
-                >
-                  {saved ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                </motion.button>
-                <motion.button
-                  onClick={open}
-                  {...iconOrbit}
-                  aria-label={`More info about ${label}`}
-                  className="ml-auto grid h-8 w-8 place-items-center rounded-full border border-white/25 bg-white/5 text-white hover:bg-white/15"
-                >
-                  <Info className="h-3.5 w-3.5" />
-                </motion.button>
+        {/* hover reveal (desktop mouse only) */}
+        {hovered && (
+          <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black via-black/85 to-transparent px-2.5 pb-2.5 pt-7">
+            <div className="mb-2 line-clamp-2 text-[12px] font-semibold leading-snug text-white">{label}</div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={go}
+                aria-label={`Play ${label}`}
+                className="grid h-8 w-8 place-items-center rounded-full bg-primary text-white shadow-glow-sm transition-transform hover:scale-110 active:scale-90"
+              >
+                <Play className="ml-0.5 h-3.5 w-3.5 fill-white" />
+              </button>
+              <button
+                type="button"
+                onClick={save}
+                aria-label={saved ? 'Remove from My List' : 'Add to My List'}
+                className={`grid h-8 w-8 place-items-center rounded-full border backdrop-blur-sm transition-all hover:scale-110 active:scale-90 ${
+                  saved ? 'border-lime/50 bg-lime/15 text-lime' : 'border-white/25 bg-white/5 text-white hover:bg-white/15'
+                }`}
+              >
+                {saved ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={open}
+                aria-label={`More info about ${label}`}
+                className="ml-auto grid h-8 w-8 place-items-center rounded-full border border-white/25 bg-white/5 text-white transition-transform hover:scale-110 hover:bg-white/15 active:scale-90"
+              >
+                <Info className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {typeof progress === 'number' && (
+              <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-white/15">
+                <div
+                  style={{ width: `${Math.min(100, Math.max(2, progress))}%` }}
+                  className="h-full rounded-full bg-primary"
+                />
               </div>
-              {typeof progress === 'number' && (
-                <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-white/15">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(100, Math.max(2, progress))}%` }}
-                    transition={spring.soft}
-                    className="h-full rounded-full bg-primary"
-                  />
-                </div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+            )}
+          </div>
+        )}
 
         {year && !hovered && (
           <div className="absolute bottom-1.5 right-1.5 rounded bg-black/55 px-1 text-[9px] font-semibold tabular text-white/70 opacity-0 transition-opacity duration-200 group-hover:opacity-0">
             {year}
           </div>
         )}
-      </motion.div>
+      </div>
 
       <div className="mt-2 px-0.5">
         <p className="truncate text-[12.5px] font-semibold text-textMain">{label}</p>
@@ -193,7 +178,6 @@ export default function Row({
   const scroller = useRef(null);
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
-  const controls = useAnimation();
 
   const measure = useCallback(() => {
     const el = scroller.current;
@@ -207,7 +191,7 @@ export default function Row({
     const el = scroller.current;
     if (!el) return;
     el.addEventListener('scroll', measure, { passive: true });
-    window.addEventListener('resize', measure);
+    window.addEventListener('resize', measure, { passive: true });
     return () => {
       el.removeEventListener('scroll', measure);
       window.removeEventListener('resize', measure);
@@ -220,26 +204,18 @@ export default function Row({
     el.scrollTo({ left: el.scrollLeft + dir * el.clientWidth * 0.86, behavior: 'smooth' });
   };
 
-  // subtle settle bounce when the shelf can no longer scroll further
-  const atEdge = useCallback(
-    (dir) => {
-      controls.start({ x: [0, dir * -14, 0], transition: { duration: 0.34, ease: [0.2, 0.9, 0.2, 1] } });
-    },
-    [controls]
-  );
-
   const list = useMemo(
     () =>
       items
         .filter((t) => t && (t.poster_path || t.backdrop_path || t.title || t.name))
-        .slice(0, 24),
+        .slice(0, 20),
     [items]
   );
 
   if (!loading && list.length === 0) return null;
 
   return (
-    <section id={id} data-feed={name} className="group/row relative py-3.5">
+    <section id={id} data-feed={name} className="row-defer group/row relative py-3">
       {headline && (
         <div className="mb-2.5 flex items-end justify-between gap-4 px-[4vw]">
           <h3 className="font-display text-[15px] font-bold tracking-tight text-white sm:text-[17px]">{headline}</h3>
@@ -249,29 +225,24 @@ export default function Row({
 
       <div className="relative">
         {/* left arrow */}
-        <AnimatePresence>
-          {canLeft && (
-            <motion.button
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -10 }}
-              onClick={() => (canLeft ? page(-1) : atEdge(-1))}
-              aria-label="Scroll left"
-              className="absolute left-0 top-0 z-30 hidden h-full w-[4vw] min-w-9 items-center justify-center bg-gradient-to-r from-background via-background/85 to-transparent text-white/70 transition-colors hover:text-primaryLight md:flex"
-            >
-              <ChevronLeft className="h-7 w-7" />
-            </motion.button>
-          )}
-        </AnimatePresence>
+        {canLeft && (
+          <button
+            type="button"
+            onClick={() => page(-1)}
+            aria-label="Scroll left"
+            className="absolute left-0 top-0 z-30 hidden h-full w-[4vw] min-w-9 items-center justify-center bg-gradient-to-r from-background via-background/85 to-transparent text-white/70 transition-colors hover:text-primaryLight md:flex"
+          >
+            <ChevronLeft className="h-7 w-7" />
+          </button>
+        )}
 
-        <motion.div
-          animate={controls}
+        <div
           ref={scroller}
           style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
-          className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto scroll-smooth px-[4vw] pb-2 pt-1 sm:snap-mandatory"
+          className="no-scrollbar flex gap-2.5 overflow-x-auto px-[4vw] pb-2 pt-1"
         >
           {loading
-            ? Array.from({ length: 8 }).map((_, i) => (
+            ? Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="w-[clamp(140px,17vw,190px)] flex-shrink-0">
                   <div className={`shimmer rounded-xl bg-surface ${variant === 'landscape' ? 'aspect-video' : 'aspect-[2/3]'}`} />
                 </div>
@@ -287,22 +258,18 @@ export default function Row({
                   onOpen={onOpen}
                 />
               ))}
-        </motion.div>
+        </div>
 
-        <AnimatePresence>
-          {canRight && (
-            <motion.button
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 10 }}
-              onClick={() => (canRight ? page(1) : atEdge(1))}
-              aria-label="Scroll right"
-              className="absolute right-0 top-0 z-30 hidden h-full w-[4vw] min-w-9 items-center justify-center bg-gradient-to-l from-background via-background/85 to-transparent text-white/70 transition-colors hover:text-primaryLight md:flex"
-            >
-              <ChevronRight className="h-7 w-7" />
-            </motion.button>
-          )}
-        </AnimatePresence>
+        {canRight && (
+          <button
+            type="button"
+            onClick={() => page(1)}
+            aria-label="Scroll right"
+            className="absolute right-0 top-0 z-30 hidden h-full w-[4vw] min-w-9 items-center justify-center bg-gradient-to-l from-background via-background/85 to-transparent text-white/70 transition-colors hover:text-primaryLight md:flex"
+          >
+            <ChevronRight className="h-7 w-7" />
+          </button>
+        )}
       </div>
     </section>
   );

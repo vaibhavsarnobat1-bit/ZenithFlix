@@ -11,11 +11,47 @@ const ctx = (extra = {}) => ({
 
 const clientFeedCache = new Map();
 const FEED_CACHE_MAX = 60;
+const FEED_PERSIST_TTL_MS = 30 * 60 * 1000; // 30 min stale-while-revalidate
+
+function persistKey(k) {
+  return `zf.cache.${k}`;
+}
+
+function readPersistedFeeds(k) {
+  try {
+    const raw = localStorage.getItem(persistKey(k));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.data)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedFeeds(k, data) {
+  try {
+    // Only persist non-empty feed responses so we never lock in an outage
+    if (!Array.isArray(data) || !data.some((f) => f.results?.length)) return;
+    localStorage.setItem(persistKey(k), JSON.stringify({ at: Date.now(), data }));
+  } catch {
+    // Storage full or unavailable — ignore cleanly
+  }
+}
 
 /** Bounded so a long phone session cannot grow the map without limit. */
 function cacheFeed(key, data) {
   if (clientFeedCache.size >= FEED_CACHE_MAX) clientFeedCache.delete(clientFeedCache.keys().next().value);
   clientFeedCache.set(key, data);
+}
+
+/** Read any cached feeds synchronously so Browse can paint real posters at 0ms. */
+export function getCachedHomeFeeds(names) {
+  const k = `feeds:${names.join(',')}:{}:${getLanguage()}:${getRegion()}`;
+  if (clientFeedCache.has(k)) return clientFeedCache.get(k);
+  const persisted = readPersistedFeeds(k);
+  if (persisted?.data?.length) return persisted.data;
+  return null;
 }
 
 /* ── cold-start warmer ───────────────────────────────────────
@@ -39,9 +75,18 @@ export const tmdb = {
   feeds: (names, params = {}) => {
     const k = `feeds:${names.join(',')}:${JSON.stringify(params)}:${getLanguage()}:${getRegion()}`;
     if (clientFeedCache.has(k)) return Promise.resolve(clientFeedCache.get(k));
+    const persisted = readPersistedFeeds(k);
+    const fresh = persisted && Date.now() - persisted.at < FEED_PERSIST_TTL_MS;
+    if (fresh) {
+      cacheFeed(k, persisted.data);
+      return Promise.resolve(persisted.data);
+    }
     return http.get('/tmdb/feeds', { params: ctx({ names: names.join(','), ...params }) }).then((r) => {
       const data = r.data.feeds || [];
-      cacheFeed(k, data);
+      if (data.some((f) => f.results?.length)) {
+        cacheFeed(k, data);
+        writePersistedFeeds(k, data);
+      }
       return data;
     });
   },

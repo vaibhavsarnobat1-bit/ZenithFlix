@@ -45,11 +45,21 @@ export default function Billboard({ seeds, onOpen }) {
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
   const [enriched, setEnriched] = useState({});
+  const [canAutoplayTrailer, setCanAutoplayTrailer] = useState(false);
   const timer = useRef(null);
   const { scrollY } = useScroll();
-  const layerY = useTransform(scrollY, [0, 700], [0, 120]);
+  const layerY = useTransform(scrollY, [0, 700], [0, 90]);
   const layerFade = useTransform(scrollY, [0, 420], [1, 0.35]);
-  const scrimShift = useTransform(scrollY, [0, 700], [0, 46]);
+
+  // Only load background YouTube trailer on desktop screens without reduced motion
+  useEffect(() => {
+    const mq = window.matchMedia?.('(min-width: 1024px)');
+    const rm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const update = () => setCanAutoplayTrailer(Boolean(mq?.matches) && !rm?.matches);
+    update();
+    mq?.addEventListener?.('change', update);
+    return () => mq?.removeEventListener?.('change', update);
+  }, []);
 
   const items = useMemo(() => (seeds || []).filter((t) => t?.id && (t.backdrop_path || t.poster_path)).slice(0, 6), [seeds]);
   const current = items[index];
@@ -78,14 +88,29 @@ export default function Billboard({ seeds, onOpen }) {
 
   const goTo = useCallback((i) => setIndex(i), []);
 
-  if (!current) return null;
+  if (!current) {
+    return (
+      <section className="relative min-h-[62vh] w-full overflow-hidden bg-background sm:min-h-[78vh]">
+        <div className="shimmer absolute inset-0 bg-surface/60" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-background via-background/85 to-transparent" />
+        <div className="relative z-10 flex min-h-[62vh] flex-col justify-end px-[4vw] pb-16 pt-28 sm:min-h-[78vh] sm:justify-center">
+          <div className="max-w-[520px] space-y-3">
+            <div className="shimmer h-5 w-32 rounded-md bg-white/10" />
+            <div className="shimmer h-12 w-3/4 rounded-xl bg-white/10" />
+            <div className="shimmer h-4 w-full rounded-md bg-white/10" />
+            <div className="shimmer h-4 w-2/3 rounded-md bg-white/10" />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const id = `${mediaTypeOf(current)}-${current.id}`;
   const detail = enriched[id];
   const type = mediaTypeOf(current);
   const label = titleOf(current);
-  const trailerKey = pickTrailer(detail);
-  const still = backdrop(detail?.backdrop_path || current.backdrop_path, 'backdrop2x');
+  const trailerKey = canAutoplayTrailer ? pickTrailer(detail) : null;
+  const still = backdrop(detail?.backdrop_path || current.backdrop_path, 'backdrop');
   const overview = (detail?.overview || current.overview || '').trim();
   const genres = (detail?.genres || []).slice(0, 3).map((g) => g.name);
   const age = ageRating(detail);
@@ -121,7 +146,7 @@ export default function Billboard({ seeds, onOpen }) {
             className="absolute inset-0"
           >
             {still ? (
-              <img src={still} alt="" className="h-full w-full object-cover object-[50%_26%]" />
+              <img src={still} alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover object-[50%_26%]" />
             ) : (
               <div className="h-full w-full bg-surfaceHigh" />
             )}
@@ -144,10 +169,7 @@ export default function Billboard({ seeds, onOpen }) {
       </motion.div>
 
       {/* scrims — the text side stays readable over any artwork */}
-      <motion.div
-        style={{ x: scrimShift }}
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/95 via-black/55 to-transparent md:via-black/40"
-      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/95 via-black/55 to-transparent md:via-black/40" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-background via-background/85 to-transparent" />
 
       {/* content */}
@@ -155,11 +177,10 @@ export default function Billboard({ seeds, onOpen }) {
         <AnimatePresence mode="wait">
           <motion.div
             key={`${id}-copy`}
-            initial={{ opacity: 0, y: 26, rotateX: 8, filter: 'blur(10px)' }}
-            animate={{ opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -18, rotateX: -5, filter: 'blur(8px)' }}
-            transition={{ ...spring.soft, duration: 0.5 }}
-            style={{ transformPerspective: 900 }}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="max-w-[min(680px,92vw)]"
           >
             <motion.div
@@ -306,10 +327,10 @@ export default function Billboard({ seeds, onOpen }) {
         </AnimatePresence>
       </div>
 
-      {/* ambient light leak */}
+      {/* ambient light leak (desktop only to keep mobile GPU cool) */}
       <motion.div
         {...ambient.breathe}
-        className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-primary/25 blur-[110px]"
+        className="pointer-events-none absolute -left-24 top-1/3 hidden h-72 w-72 rounded-full bg-primary/25 blur-[110px] md:block"
       />
     </section>
   );

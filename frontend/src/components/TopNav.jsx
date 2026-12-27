@@ -103,6 +103,7 @@ export default function TopNav() {
   );
   const [currentUser, setCurrentUser] = useState(() => getUser());
   const profileRef = useRef(null);
+  const searchWrapRef = useRef(null);
   const inputRef = useRef(null);
   const debounce = useRef(null);
 
@@ -179,7 +180,20 @@ export default function TopNav() {
   useMotionValueEvent(scrollY, 'change', (y) => setSolid(y > 28));
 
   useEffect(() => {
-    if (searchOpen) inputRef.current?.focus();
+    if (!searchOpen) return undefined;
+    const focusTimer = requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+    const away = (e) => {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', away);
+    return () => {
+      cancelAnimationFrame(focusTimer);
+      document.removeEventListener('pointerdown', away);
+    };
   }, [searchOpen]);
 
   useEffect(() => {
@@ -218,10 +232,20 @@ export default function TopNav() {
     [navigate, closeSearch]
   );
 
+  const openSearch = useCallback(() => {
+    setSearchOpen(true);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+  }, []);
+
   const submit = useCallback(
     (e) => {
       e.preventDefault();
-      if (query.trim()) navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+      if (query.trim()) {
+        navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+        setSearchOpen(false);
+      }
     },
     [navigate, query]
   );
@@ -285,111 +309,84 @@ export default function TopNav() {
 
         <div className="ml-auto flex items-center gap-2">
           {/* search */}
-          <div className="relative flex items-center">
-            <AnimatePresence mode="wait">
-              {searchOpen ? (
-                <motion.form
-                  key="open"
-                  onSubmit={submit}
-                  initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: 'min(320px, 46vw)', opacity: 1 }}
-                  exit={{ width: 0, opacity: 0 }}
-                  transition={spring.sheet}
-                  className="overflow-hidden"
-                >
-                  <div className="search-3d flex items-center gap-2 rounded-xl border border-white/15 bg-black/75 px-3 py-2 backdrop-blur-xl transition-all duration-300">
+          <div ref={searchWrapRef} className="relative flex items-center">
+            {searchOpen ? (
+              <div className="fixed inset-x-0 top-0 z-[100] flex h-[58px] items-center gap-2 bg-black/95 px-[4vw] pt-[env(safe-area-inset-top)] backdrop-blur-xl sm:static sm:inset-auto sm:h-auto sm:w-[260px] sm:bg-transparent sm:p-0 sm:backdrop-blur-none md:w-[320px]">
+                <form onSubmit={submit} className="relative w-full">
+                  <div className="search-3d flex items-center gap-2 rounded-xl border border-primary/50 bg-black/90 px-3 py-2 shadow-glow-sm transition-all duration-200">
                     {busy ? (
-                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                      <span className="h-3.5 w-3.5 flex-shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                     ) : (
-                      <motion.span
-                        animate={query ? { rotateY: 360 } : { rotateY: 0 }}
-                        transition={{ duration: 0.5, ease: 'easeInOut' }}
-                        style={{ transformPerspective: 400 }}
-                        className="grid place-items-center"
-                      >
-                        <Search className="h-3.5 w-3.5 text-textMuted" />
-                      </motion.span>
+                      <Search className="h-3.5 w-3.5 flex-shrink-0 text-primaryLight" />
                     )}
                     <input
                       ref={inputRef}
+                      type="search"
+                      enterKeyHint="search"
+                      autoFocus
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="Movies, series, anime…"
-                      className="w-full bg-transparent text-sm text-white placeholder:text-textMuted/70"
+                      aria-label="Search movies, series, anime"
+                      className="w-full min-w-0 bg-transparent text-sm text-white placeholder:text-textMuted/70 focus:outline-none"
                     />
-                    <button type="button" onClick={closeSearch} className="text-textMuted hover:text-white" aria-label="Close search">
-                      <X className="h-3.5 w-3.5" />
+                    <button
+                      type="button"
+                      onClick={closeSearch}
+                      className="flex-shrink-0 rounded-md p-0.5 text-textMuted hover:bg-white/10 hover:text-white"
+                      aria-label="Close search"
+                    >
+                      <X className="h-4 w-4" />
                     </button>
                   </div>
 
-                  <AnimatePresence>
-                    {query.trim().length > 1 && (
-                      <motion.div
-                        variants={flipIn3d}
-                        initial="hidden"
-                        animate="show"
-                        exit="exit"
-                        style={{ transformPerspective: 900 }}
-                        className="absolute right-0 top-[calc(100%+8px)] w-[min(420px,86vw)] origin-top rounded-2xl border border-white/10 bg-black/92 p-2 shadow-cinema backdrop-blur-2xl"
-                      >
-                        {(results || []).length === 0 ? (
-                          <p className="px-3 py-6 text-center text-sm text-textMuted">{busy ? 'Searching TMDB…' : 'Nothing found for that.'}</p>
-                        ) : (
-                          (results || []).map((r) => (
-                            <motion.button
-                              key={`${r.media_type}-${r.id}`}
-                              onClick={() => pick(r)}
-                              whileHover={{ x: 4, scale: 1.015, z: 14 }}
-                              whileTap={{ scale: 0.97 }}
-                              transition={spring.snappy}
-                              className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-white/[0.07]"
-                            >
-                              <img
-                                src={poster(r.poster_path, 'face') || ''}
-                                alt=""
-                                loading="lazy"
-                                className="h-12 w-8 flex-shrink-0 rounded-md bg-surfaceHigh object-cover shadow-card transition-transform duration-300 group-hover:scale-105"
-                              />
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-semibold text-white">{titleOf(r)}</span>
-                                <span className="block text-[11px] uppercase tracking-wide text-textMuted">
-                                  {r.media_type === 'tv' ? 'Series' : 'Movie'} · {yearOf(r) || '—'}
-                                </span>
+                  {query.trim().length > 1 && (
+                    <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-[110] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/12 bg-[#0a0a0f]/98 p-2 shadow-cinema backdrop-blur-xl sm:left-auto sm:w-[min(420px,86vw)]">
+                      {(results || []).length === 0 ? (
+                        <p className="px-3 py-6 text-center text-sm text-textMuted">{busy ? 'Searching TMDB…' : 'Nothing found for that.'}</p>
+                      ) : (
+                        (results || []).map((r) => (
+                          <button
+                            key={`${r.media_type}-${r.id}`}
+                            type="button"
+                            onClick={() => pick(r)}
+                            className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-white/[0.07]"
+                          >
+                            <img
+                              src={poster(r.poster_path, 'face') || ''}
+                              alt=""
+                              loading="lazy"
+                              className="h-12 w-8 flex-shrink-0 rounded-md bg-surfaceHigh object-cover shadow-card"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold text-white">{titleOf(r)}</span>
+                              <span className="block text-[11px] uppercase tracking-wide text-textMuted">
+                                {r.media_type === 'tv' ? 'Series' : 'Movie'} · {yearOf(r) || '—'}
                               </span>
-                            </motion.button>
-                          ))
-                        )}
-                        <motion.button
-                          onClick={submit}
-                          whileHover={{ y: -1, scale: 1.02 }}
-                          whileTap={{ scale: 0.95 }}
-                          transition={spring.snappy}
-                          className="btn-3d mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 py-2 text-xs font-bold text-textSub hover:bg-white/[0.05]"
-                        >
-                          <ListVideo className="h-3.5 w-3.5 icon-swing" /> See all results
-                        </motion.button>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </motion.form>
-              ) : (
-                <motion.button
-                  key="closed"
-                  initial={{ opacity: 0, scale: 0.85 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.85 }}
-                  transition={spring.pop}
-                  onClick={() => setSearchOpen(true)}
-                  whileHover={{ y: -2, rotateY: 180 }}
-                  whileTap={{ scale: 0.8, rotateY: 360 }}
-                  style={{ transformPerspective: 420 }}
-                  aria-label="Search"
-                  className="btn-3d btn-3d-glass grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-textSub transition-colors hover:border-primary/40 hover:text-white"
-                >
-                  <Search className="h-4 w-4" />
-                </motion.button>
-              )}
-            </AnimatePresence>
+                            </span>
+                          </button>
+                        ))
+                      )}
+                      <button
+                        type="submit"
+                        className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 py-2 text-xs font-bold text-textSub hover:bg-white/[0.05]"
+                      >
+                        <ListVideo className="h-3.5 w-3.5" /> See all results
+                      </button>
+                    </div>
+                  )}
+                </form>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={openSearch}
+                aria-label="Search"
+                className="btn-3d btn-3d-glass grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-textSub transition-colors hover:border-primary/40 hover:text-white active:scale-95"
+              >
+                <Search className="h-4 w-4" />
+              </button>
+            )}
           </div>
 
           <div className="hidden sm:block">

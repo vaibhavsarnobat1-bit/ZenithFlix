@@ -172,7 +172,13 @@
     mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 72px), transparent 100%);
   }
 
-  /* film texture - hardware-accelerated, disabled on mobile to prevent GPU lag */
+  /* skip layout/paint for offscreen rows so mobile scrolling stays buttery 60fps */
+  .row-defer {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 310px;
+  }
+
+  /* film texture - desktop only (SVG feTurbulence lags mobile GPUs) */
   .film-grain::after {
     content: '';
     position: absolute;
@@ -183,6 +189,11 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     transform: translateZ(0);
     will-change: transform;
+  }
+  @media (max-width: 768px) {
+    .film-grain::after {
+      display: none !important;
+    }
   }
   @media (min-width: 769px) {
     .film-grain::after {
@@ -212,11 +223,11 @@
     mask-image: radial-gradient(circle at 50% 40%, #000 20%, transparent 78%);
   }
 
-  /* loading */
+  /* loading — GPU-composited opacity pulse instead of CPU-repainting background-position */
   .shimmer {
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.11) 50%, rgba(255, 255, 255, 0.035) 100%);
-    background-size: 180% 100%;
-    animation: shimmer 1.6s linear infinite;
+    background: linear-gradient(120deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.085) 50%, rgba(255, 255, 255, 0.03) 100%);
+    animation: shimmerPulse 1.4s ease-in-out infinite;
+    will-change: opacity;
   }
   .sheen {
     position: relative;
@@ -398,9 +409,9 @@
   75% { transform: translate(-3%, -2%); }
   100% { transform: translate(0, 0); }
 }
-@keyframes shimmer {
-  0% { background-position: -180% 0; }
-  100% { background-position: 180% 0; }
+@keyframes shimmerPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.9; }
 }
 @keyframes sheen {
   0%, 100% { transform: translateX(-120%); }
