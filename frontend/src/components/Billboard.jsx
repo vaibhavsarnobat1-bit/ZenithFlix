@@ -43,7 +43,6 @@ export default function Billboard({ seeds, onOpen }) {
   const { toggle, isInList } = usePrefs();
   const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(true);
-  const [paused, setPaused] = useState(false);
   const [enriched, setEnriched] = useState({});
   const [canAutoplayTrailer, setCanAutoplayTrailer] = useState(true);
   const [trailerReady, setTrailerReady] = useState(false);
@@ -93,12 +92,13 @@ export default function Billboard({ seeds, onOpen }) {
     };
   }, [current, items, index, enriched]);
 
-  /* rotation */
+  /* rotation — exact 10s timer synced with the progress bar, never stuck by cursor hover */
   useEffect(() => {
-    if (!items.length || paused) return;
-    timer.current = setInterval(() => setIndex((i) => (i + 1) % items.length), ROTATE_MS);
-    return () => clearInterval(timer.current);
-  }, [items.length, paused]);
+    if (!items.length) return undefined;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setIndex((i) => (i + 1) % items.length), ROTATE_MS);
+    return () => clearTimeout(timer.current);
+  }, [items.length, index]);
 
   const goTo = useCallback((i) => setIndex(i), []);
 
@@ -144,8 +144,6 @@ export default function Billboard({ seeds, onOpen }) {
 
   return (
     <section
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
       className="film-grain relative min-h-[78vh] w-full overflow-hidden sm:min-h-[86vh]"
     >
       {/* backdrop / trailer layers */}
@@ -332,12 +330,17 @@ export default function Billboard({ seeds, onOpen }) {
               <div className="flex items-center gap-1.5">
                 {items.map((t, i) => (
                   <button key={t.id} onClick={() => goTo(i)} aria-label={`Show ${titleOf(t)}`} className="relative h-1 w-7 overflow-hidden rounded-full bg-white/20">
-                    <motion.span
-                      className="absolute inset-y-0 left-0 bg-white"
-                      initial={{ width: 0 }}
-                      animate={{ width: i === index ? '100%' : '0%' }}
-                      transition={{ duration: i === index && !paused ? ROTATE_MS / 1000 : 0.25, ease: 'linear' }}
-                    />
+                    {i === index ? (
+                      <motion.span
+                        key={`prog-${index}`}
+                        className="absolute inset-y-0 left-0 bg-white"
+                        initial={{ width: '0%' }}
+                        animate={{ width: '100%' }}
+                        transition={{ duration: ROTATE_MS / 1000, ease: 'linear' }}
+                      />
+                    ) : (
+                      <span className="absolute inset-y-0 left-0 w-0 bg-white" />
+                    )}
                   </button>
                 ))}
               </div>
