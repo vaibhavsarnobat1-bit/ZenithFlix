@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowLeft, Check, Copy, Crown, Flag, Gauge, Link2, ListVideo, MessageSquare, Monitor, Pause, Play,
-  RefreshCw, Search, Send, Share2, Users, Wifi, X,
+  ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Crown, Flag, Link2, MessageSquare, Monitor, Play,
+  QrCode, RefreshCw, Search, Send, Share2, Users, Wifi, X,
 } from 'lucide-react';
 import Player from '../components/Player';
 import NeedsBackend from '../components/NeedsBackend';
@@ -65,7 +65,7 @@ function Message({ msg, mine }) {
   );
 }
 
-/** Search-and-queue drawer, available only to the connected room host. */
+/** Search-and-queue drawer, available inside the room. */
 function QueuePanel({ onClose, onPick }) {
   const [q, setQ] = useState('');
   const [rows, setRows] = useState([]);
@@ -75,37 +75,194 @@ function QueuePanel({ onClose, onPick }) {
   useEffect(() => {
     let active = true;
     clearTimeout(deb.current);
-    if (q.trim().length < 2) {
-      setRows([]);
-      setBusy(false);
-      return undefined;
-    }
     setBusy(true);
     deb.current = setTimeout(() => {
-      tmdb.search(q).then((r) => active && setRows(r.slice(0, 12))).catch(() => active && setRows([])).finally(() => active && setBusy(false));
-    }, 320);
+      const run = q.trim().length >= 2 ? tmdb.search(q) : tmdb.feed('trending_day');
+      run
+        .then((r) => active && setRows((r || []).slice(0, 14)))
+        .catch(() => active && setRows([]))
+        .finally(() => active && setBusy(false));
+    }, q.trim() ? 300 : 0);
     return () => { active = false; clearTimeout(deb.current); };
   }, [q]);
 
   return (
-    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={spring.soft} className="max-h-[35dvh] flex-shrink-0 overflow-y-auto border-b border-white/[0.07] bg-black/55 backdrop-blur-xl">
-      <div className="flex items-center gap-2 px-4 py-3">
-        {busy ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary border-t-transparent" /> : <Search className="h-3.5 w-3.5 text-textMuted" />}
-        <input autoFocus aria-label="Search for a title" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search to queue for the room…" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-textMuted/60" />
-        <button onClick={onClose} className="p-1.5 text-textMuted hover:text-white" aria-label="Close title search"><X className="h-4 w-4" /></button>
-      </div>
-      {q.trim().length > 1 && (
-        <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3">
+    <motion.div
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: 'auto', opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={spring.soft}
+      className="max-h-[42dvh] flex-shrink-0 overflow-y-auto border-b border-white/[0.08] bg-[#090a11]/95 backdrop-blur-xl"
+    >
+      <div className="mx-auto max-w-[1500px] px-4 py-3">
+        <div className="flex items-center gap-2.5 rounded-xl border border-white/12 bg-black/60 px-3 py-2.5">
+          {busy ? (
+            <span className="h-4 w-4 flex-shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          ) : (
+            <Search className="h-4 w-4 flex-shrink-0 text-primaryLight" />
+          )}
+          <input
+            autoFocus
+            type="search"
+            aria-label="Search for a title"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search a movie or series to play in this room…"
+            className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-textMuted/60"
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1 text-textMuted transition-colors hover:bg-white/10 hover:text-white"
+            aria-label="Close title search"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <p className="mb-2 mt-2.5 text-[10px] font-bold uppercase tracking-[0.18em] text-textMuted">
+          {q.trim().length >= 2 ? 'Search results' : 'Trending now'}
+        </p>
+
+        <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
           {rows.map((m) => (
-            <button key={`${m.media_type}-${m.id}`} onClick={() => onPick(m)} className="group w-[86px] flex-shrink-0 overflow-hidden rounded-xl border border-white/[0.08] text-left hover:border-primary/50">
-              <div className="aspect-[2/3]"><SmartImage src={poster(m.poster_path, 'face')} alt={titleOf(m)} className="h-full w-full" fallbackLabel={titleOf(m)} imgClassName="object-cover transition-transform duration-500 group-hover:scale-105" /></div>
-              <p className="truncate px-1.5 pb-1 pt-1 text-[10px] font-semibold text-textMain">{titleOf(m)}</p>
-              <p className="truncate px-1.5 pb-1.5 text-[9px] uppercase tracking-wide text-textMuted">{mediaTypeOf(m)} · {yearOf(m)}</p>
+            <button
+              key={`${m.media_type}-${m.id}`}
+              type="button"
+              onClick={() => onPick(m)}
+              className="group w-[96px] flex-shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-surface text-left transition-colors hover:border-primary/60"
+            >
+              <div className="aspect-[2/3]">
+                <SmartImage
+                  src={poster(m.poster_path, 'face')}
+                  alt={titleOf(m)}
+                  className="h-full w-full"
+                  fallbackLabel={titleOf(m)}
+                  imgClassName="object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
+              <p className="truncate px-1.5 pt-1.5 text-[10.5px] font-semibold text-textMain">{titleOf(m)}</p>
+              <p className="truncate px-1.5 pb-1.5 text-[9px] uppercase tracking-wide text-textMuted">
+                {mediaTypeOf(m) === 'tv' ? 'Series' : 'Film'} · {yearOf(m)}
+              </p>
             </button>
           ))}
           {!rows.length && !busy && <p className="py-4 text-xs text-textMuted">Nothing found for “{q}”.</p>}
         </div>
-      )}
+      </div>
+    </motion.div>
+  );
+}
+
+/** Invite Modal with Room Code, QR Code, Copy Link and native Share */
+function InviteModal({ roomId, roomName, invite, copied, inviteError, onCopy, onShare, onClose }) {
+  const [codeCopied, setCodeCopied] = useState(false);
+  const qrSrc = invite?.url
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&bgcolor=ffffff&color=000000&data=${encodeURIComponent(invite.url)}`
+    : null;
+
+  const copyCode = async () => {
+    try {
+      await copyText(roomId);
+      setCodeCopied(true);
+      setTimeout(() => setCodeCopied(false), 1800);
+    } catch { /* ignore */ }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      className="fixed inset-0 z-[10050] grid place-items-center bg-black/75 p-4 backdrop-blur-md"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.94, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 8 }}
+        transition={spring.soft}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm overflow-hidden rounded-3xl border border-white/12 bg-[#0b0d14] shadow-cinema"
+      >
+        <div className="h-[3px] bg-ember-gradient" />
+        <div className="p-5 sm:p-6">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Invite Friends</p>
+              <h3 className="mt-0.5 font-display text-lg font-extrabold text-white">{roomName}</h3>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close invite modal"
+              className="rounded-xl border border-white/10 p-1.5 text-textMuted transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* QR Code */}
+          {qrSrc && (
+            <div className="mx-auto mb-4 flex w-fit flex-col items-center rounded-2xl bg-white p-2.5 shadow-lift">
+              <img
+                src={qrSrc}
+                alt={`QR code to join room ${roomId}`}
+                className="h-44 w-44 rounded-lg"
+                loading="eager"
+              />
+            </div>
+          )}
+          <p className="mb-4 text-center text-[11.5px] text-textMuted">
+            Scan QR code with phone camera to join directly
+          </p>
+
+          {/* Room Code */}
+          <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/50 px-4 py-2.5">
+            <div>
+              <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-textMuted">Room Code</p>
+              <p className="font-display text-xl font-extrabold tracking-[0.24em] text-white">{roomId}</p>
+            </div>
+            <button
+              type="button"
+              onClick={copyCode}
+              className="flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/[0.12]"
+            >
+              {codeCopied ? <Check className="h-3.5 w-3.5 text-lime" /> : <Copy className="h-3.5 w-3.5" />}
+              {codeCopied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+
+          {/* Action buttons */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={onCopy}
+              disabled={!invite.url}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] py-2.5 text-xs font-bold text-white transition-colors hover:bg-white/[0.1] disabled:opacity-40"
+            >
+              {copied ? <Check className="h-3.5 w-3.5 text-lime" /> : <Link2 className="h-3.5 w-3.5" />}
+              {copied ? 'Link Copied!' : 'Copy Link'}
+            </button>
+            <button
+              type="button"
+              onClick={onShare}
+              disabled={!invite.url}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-ember-gradient py-2.5 text-xs font-bold text-white shadow-glow-sm transition-all hover:brightness-110 disabled:opacity-40"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              Share
+            </button>
+          </div>
+
+          {!invite.isPublic && invite.reason && (
+            <p className="mt-3 text-center text-[11px] text-gold">{invite.reason}</p>
+          )}
+          {inviteError && (
+            <p role="alert" className="mt-2 text-center text-[11px] text-gold">{inviteError}</p>
+          )}
+        </div>
+      </motion.div>
     </motion.div>
   );
 }
@@ -145,6 +302,7 @@ function TheatreRoomInner() {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
   const [showChat, setShowChat] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 768);
+  const [showInvite, setShowInvite] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [recentMessage, setRecentMessage] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -717,20 +875,81 @@ function TheatreRoomInner() {
 
   return (
     <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-background font-sans">
-      <header className="z-20 max-h-[48dvh] flex-shrink-0 overflow-y-auto border-b border-white/[0.07] bg-black/55 backdrop-blur-xl">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
+      <header className="z-20 flex-shrink-0 border-b border-white/[0.08] bg-[#08090f]/95 backdrop-blur-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+          {/* Left: Leave + Room name + Host + Room code */}
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <button onClick={() => leave()} disabled={leaving} className={`${btn} shrink-0`} aria-label="Leave Party"><ArrowLeft className="h-4 w-4" /><span>{leaving ? 'Leaving…' : 'Leave Party'}</span></button>
+            <button onClick={() => leave()} disabled={leaving} className={`${btn} shrink-0`} aria-label="Leave Party">
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">{leaving ? 'Leaving…' : 'Leave'}</span>
+            </button>
             <div className="min-w-0">
-              <p className="truncate font-display text-[13px] font-bold tracking-tighter2 text-white">{room.name}</p>
-              <p className="truncate text-[10.5px] text-textMuted">{now ? `${now.title || 'Untitled'}${tv ? ` · S${now.season}E${now.episode}` : ''}` : 'Waiting for a title'}</p>
+              <div className="flex items-center gap-2">
+                <p className="truncate font-display text-[13.5px] font-extrabold tracking-tighter2 text-white">{room.name}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    copyText(roomId).then(() => toast(`Room code ${roomId} copied`)).catch(() => {});
+                  }}
+                  title="Copy room code"
+                  className="hidden items-center gap-1 rounded-md border border-white/12 bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-primaryLight transition-colors hover:bg-white/[0.1] sm:inline-flex"
+                >
+                  {roomId}
+                  <Copy className="h-2.5 w-2.5" />
+                </button>
+                {joined && room.isHost && (
+                  <Badge tone="gold" title="Room Host">
+                    <Crown className="h-2.5 w-2.5" /> Host
+                  </Badge>
+                )}
+              </div>
+              <p className="truncate text-[10.5px] text-textMuted">
+                {now ? now.title || 'Untitled' : 'Choose a movie or series to start'}
+              </p>
             </div>
-            {joined && room.isHost && <Badge tone="gold" title="Only the host controls the party"><Crown className="h-2.5 w-2.5" /> Host</Badge>}
           </div>
-          <div className="flex items-center gap-2">
-            <Badge tone={joined ? 'live' : 'muted'}><Wifi className="h-2.5 w-2.5" /> {leaving ? 'Leaving' : joined ? 'Joined' : status === 'error' ? 'Not joined' : status === 'reconnecting' ? 'Reconnecting' : 'Joining'}</Badge>
-            <button onClick={() => setReportOpen(true)} title="Report this watch party" className={btn} aria-label="Report room"><Flag className="h-3.5 w-3.5" /><span className="hidden sm:inline">Report</span></button>
-            <div className="hidden -space-x-2 sm:flex">{room.users.slice(0, 4).map((user) => <Avatar key={user.id} name={user.username} isHost={user.id === room.hostId} />)}</div>
+
+          {/* Right: Status + Search + Invite + Watching + Chat + Report */}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              disabled={!joined || leaving}
+              onClick={() => setShowQueue((value) => !value)}
+              className={`${btn} border-primary/50 bg-primary/20 font-bold text-white shadow-glow-sm hover:bg-primary/30`}
+            >
+              <Search className="h-3.5 w-3.5 text-primaryLight" />
+              <span className="hidden md:inline">Search &amp; Change Movie</span>
+              <span className="md:hidden">Movie</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowInvite(true)}
+              className={`${btn} border-white/12 bg-white/[0.05] text-white hover:bg-white/[0.1]`}
+            >
+              <QrCode className="h-3.5 w-3.5 text-primaryLight" />
+              <span className="hidden sm:inline">Invite</span>
+            </button>
+
+            <span className="hidden items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11.5px] font-semibold text-textSub md:flex">
+              <Users className="h-3.5 w-3.5" />
+              {participants} watching
+            </span>
+
+            <Badge tone={joined ? 'live' : 'muted'} className="hidden sm:inline-flex">
+              <Wifi className="h-2.5 w-2.5" /> {leaving ? 'Leaving' : joined ? 'Live' : status === 'error' ? 'Error' : 'Joining'}
+            </Badge>
+
+            <button
+              type="button"
+              onClick={() => setReportOpen(true)}
+              title="Report this watch party"
+              className={btn}
+              aria-label="Report room"
+            >
+              <Flag className="h-3.5 w-3.5" />
+            </button>
+
             <button
               ref={chatToggleRef}
               onClick={() => {
@@ -742,7 +961,8 @@ function TheatreRoomInner() {
               aria-label={showChat ? 'Close chat and participants' : 'Open chat and participants'}
               className={`relative ${btn} ${showChat ? 'border-primary/40 bg-primary/15 text-white' : ''}`}
             >
-              <MessageSquare className="h-3.5 w-3.5" /> Chat
+              <MessageSquare className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Chat</span>
               {unreadCount > 0 && !showChat && (
                 <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-ember-500 px-1 text-[9px] font-bold text-white shadow-glow-sm animate-pulse">
                   {unreadCount}
@@ -752,56 +972,28 @@ function TheatreRoomInner() {
           </div>
         </div>
 
-        {/* Compact invite row: single icon button + participants badge */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.05] px-3 py-2 sm:px-4">
-          <button disabled={!joined || leaving} onClick={() => setShowQueue((value) => !value)} className={`${btn} border-primary/45 bg-primary/20 text-white font-bold shadow-glow-sm`}><Search className="h-3.5 w-3.5 text-primary" /> Search & Change Movie</button>
-          <button disabled={!joined || !now} onClick={() => control(playing ? 'pause' : 'play')} title="Synchronized play/pause for everyone in the room" className={`${btn} border-transparent bg-ember-gradient text-white shadow-glow-sm font-bold`}>{playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}{playing ? 'Pause for all' : 'Play for all'}</button>
-          <button disabled={!joined || !now} onClick={restart} className={btn}><RefreshCw className="h-3.5 w-3.5" /> Restart</button>
-          <button
-            onClick={copyInvite}
-            disabled={!invite.url}
-            title={copied ? 'Link copied!' : invite.isPublic ? 'Copy invite link' : 'Copy local invite link'}
-            className={`${btn} border-white/10 bg-white/[0.04] text-textSub hover:text-white`}
-          >
-            {copied ? <Check className="h-3.5 w-3.5 text-lime" /> : <Link2 className="h-3.5 w-3.5" />}
-            {copied ? 'Copied!' : 'Invite'}
-          </button>
-          {navigator?.share && invite.isPublic && (
-            <button onClick={shareInvite} disabled={!invite.url} title="Share invite link" className={btn}>
-              <Share2 className="h-3.5 w-3.5" />
-              Share
-            </button>
-          )}
-          <span className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12px] font-semibold text-textSub">
-            <Users className="h-3.5 w-3.5" />
-            {room.users.filter((u) => u.connected !== false).length} watching
-          </span>
-          {!invite.isPublic && invite.reason && <p className="w-full break-words text-[11px] text-gold">{invite.reason}</p>}
-          {inviteError && <p role="alert" className="w-full text-xs text-gold">{inviteError}</p>}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.05] px-3 py-2 sm:px-4">
-          {tv && <div className="flex items-center gap-1 rounded-xl border border-white/12 px-1 py-0.5">
-            <button disabled={!joined || (now.episode || 1) <= 1} onClick={() => requestHost('select_title', { nowPlaying: { ...now, episode: Math.max(1, (now.episode || 1) - 1) } })} className="h-7 w-7 text-textSub disabled:opacity-40" aria-label="Previous episode">‹</button>
-            <span className="px-1 text-[11px] font-bold tabular text-white">S{now.season}·E{now.episode}</span>
-            <button disabled={!joined} onClick={() => requestHost('select_title', { nowPlaying: { ...now, episode: (now.episode || 1) + 1 } })} className="h-7 w-7 text-textSub disabled:opacity-40" aria-label="Next episode">›</button>
-          </div>}
-          {now && <form className="flex min-w-0 flex-wrap items-center gap-1.5" onSubmit={(event) => {
-            event.preventDefault();
-            const target = Number(seekTime);
-            if (!seekTime.trim() || !Number.isFinite(target) || target < 0) return setActionError('Enter a valid non-negative seek time in seconds.');
-            control('seek', target);
-          }}>
-            <button type="button" disabled={!joined} onClick={() => control('seek', Math.max(0, (drivable && playback.ready ? timeRef.current : roomRef.current.currentTime) - 10))} className={btn} aria-label="Seek back 10 seconds">−10s</button>
-            <label className="flex items-center gap-1.5 text-[11px] text-textMuted">Sync Time (s)<input type="number" min="0" step="1" value={seekTime} disabled={!joined} onChange={(event) => setSeekTime(event.target.value)} className="w-16 rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-white disabled:opacity-40" /></label>
-            <button type="submit" disabled={!joined} className={btn}>Sync</button>
-            <button type="button" disabled={!joined} onClick={() => control('seek', (drivable && playback.ready ? timeRef.current : roomRef.current.currentTime) + 10)} className={btn} aria-label="Seek forward 10 seconds">+10s</button>
-          </form>}
-          {pending && <span role="status" className="text-[11px] text-textMuted">Syncing across room…</span>}
-          <p className="flex w-full items-center gap-1.5 text-[11px] text-textMuted" role="status"><Gauge className="h-3 w-3 shrink-0 text-primary" /><span>Live Sync Active · Everyone watching together</span></p>
-          {actionError && <div role="alert" className="flex w-full items-start justify-between gap-2 text-xs text-gold"><span>{actionError}</span><button aria-label="Dismiss party error" onClick={() => setActionError('')}><X className="h-3.5 w-3.5" /></button></div>}
-        </div>
+        {actionError && (
+          <div role="alert" className="flex items-start justify-between gap-2 border-t border-white/[0.06] px-4 py-2 text-xs text-gold">
+            <span>{actionError}</span>
+            <button aria-label="Dismiss party error" onClick={() => setActionError('')}><X className="h-3.5 w-3.5" /></button>
+          </div>
+        )}
       </header>
+
+      <AnimatePresence>
+        {showInvite && (
+          <InviteModal
+            roomId={roomId}
+            roomName={room.name}
+            invite={invite}
+            copied={copied}
+            inviteError={inviteError}
+            onCopy={copyInvite}
+            onShare={shareInvite}
+            onClose={() => setShowInvite(false)}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>{showQueue && joined && <QueuePanel onClose={() => setShowQueue(false)} onPick={pickTitle} />}</AnimatePresence>
       <div className="relative flex min-h-0 flex-1">
@@ -821,7 +1013,7 @@ function TheatreRoomInner() {
               {stream && <><video ref={screenRef} autoPlay muted className="min-h-0 w-full flex-1 object-contain" /><button className={btn} onClick={() => { streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; setStream(null); }}>Stop local screen preview</button></>}
               {legacyPreview && legacySrc && <iframe src={legacySrc} title="Unsupported local legacy preview — not synchronized" className="min-h-[240px] w-full flex-1 border-0" allow="fullscreen; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" />}
             </div>
-              : now ? <div className="mx-auto flex min-h-full w-full max-w-[1500px] items-center px-3 py-3 sm:px-6"><div className="w-full"><Player
+              : now ? <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-3 px-3 py-3 sm:px-6"><div className="w-full"><Player
                 key={playerKey}
                 tmdbId={now.tmdbId} type={now.type} season={now.season} episode={now.episode}
                 provider={now.provider} youtubeKey={now.youtubeKey} title={now.title}
@@ -829,7 +1021,39 @@ function TheatreRoomInner() {
                 follow={!joined || !room.isHost || leaving} sync={drivable ? sync : null}
                 onPlaybackStatus={onPlaybackStatus}
                 onProviderChange={(provider) => requestHost('change_source', { provider, tmdbId: now.tmdbId, type: now.type, season: now.season, episode: now.episode })}
-              /></div></div>
+              /></div>
+
+              {/* Season & Episode controls moved BELOW the player (matches normal Watch page) */}
+              {tv && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-sm font-bold text-white">{now.title || 'Series'}</p>
+                    <p className="text-xs text-textMuted">Season {now.season || 1} · Episode {now.episode || 1}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={!joined || (now.episode || 1) <= 1}
+                      onClick={() => requestHost('select_title', { nowPlaying: { ...now, episode: Math.max(1, (now.episode || 1) - 1) } })}
+                      className={`${btn} bg-white/[0.04]`}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" /> Prev Ep
+                    </button>
+                    <span className="rounded-xl border border-primary/40 bg-primary/15 px-3 py-1.5 font-display text-xs font-extrabold tabular text-white">
+                      S{now.season || 1} · E{now.episode || 1}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!joined}
+                      onClick={() => requestHost('select_title', { nowPlaying: { ...now, episode: (now.episode || 1) + 1 } })}
+                      className={`${btn} bg-white/[0.04]`}
+                    >
+                      Next Ep <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+              </div>
                 : <div className="grid min-h-[200px] flex-1 place-items-center px-6 py-6 text-center"><motion.div variants={stagger(0, 0.08)} initial="hidden" animate="show">
                   <motion.div variants={item} className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-3xl border border-white/10 bg-white/[0.03]"><Play className="h-7 w-7 text-white/25" /></motion.div>
                   <motion.h2 variants={item} className="font-display text-2xl font-extrabold tracking-tighter2 text-white">{joined ? 'Room is empty of content' : 'Waiting for the party'}</motion.h2>
