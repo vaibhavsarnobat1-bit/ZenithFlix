@@ -8,7 +8,7 @@ import { usePrefs } from '../context/Prefs';
 import { ambient, letter, spring, splitLetters, iconOrbit } from '../lib/motion';
 import { Badge, QualityBadge, RatingRing, toast } from './ui';
 
-const ROTATE_MS = 13000;
+const ROTATE_MS = 10000;
 
 /** Find this title's official trailer key (TMDB already ranks them for us). */
 function pickTrailer(details) {
@@ -45,39 +45,42 @@ export default function Billboard({ seeds, onOpen }) {
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
   const [enriched, setEnriched] = useState({});
-  const [canAutoplayTrailer, setCanAutoplayTrailer] = useState(false);
+  const [canAutoplayTrailer, setCanAutoplayTrailer] = useState(true);
   const timer = useRef(null);
   const { scrollY } = useScroll();
   const layerY = useTransform(scrollY, [0, 700], [0, 90]);
   const layerFade = useTransform(scrollY, [0, 420], [1, 0.35]);
 
-  // Only load background YouTube trailer on desktop screens without reduced motion
+  // Play background trailer preview unless user explicitly prefers reduced motion
   useEffect(() => {
-    const mq = window.matchMedia?.('(min-width: 1024px)');
     const rm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    const update = () => setCanAutoplayTrailer(Boolean(mq?.matches) && !rm?.matches);
+    const update = () => setCanAutoplayTrailer(!rm?.matches);
     update();
-    mq?.addEventListener?.('change', update);
-    return () => mq?.removeEventListener?.('change', update);
+    rm?.addEventListener?.('change', update);
+    return () => rm?.removeEventListener?.('change', update);
   }, []);
 
   const items = useMemo(() => (seeds || []).filter((t) => t?.id && (t.backdrop_path || t.poster_path)).slice(0, 6), [seeds]);
   const current = items[index];
 
-  /* fetch full metadata + trailer for the 6 candidates, lazily */
+  /* fetch full metadata + trailer for the current and next candidate so trailers start fast */
   useEffect(() => {
     if (!current) return;
-    const type = mediaTypeOf(current);
-    if (enriched[`${type}-${current.id}`]) return;
     let dead = false;
-    tmdb
-      .details(type, current.id)
-      .then((d) => !dead && setEnriched((e) => ({ ...e, [`${type}-${current.id}`]: d })))
-      .catch(() => {});
+    const targets = [current, items[(index + 1) % items.length]].filter(Boolean);
+    targets.forEach((target) => {
+      const type = mediaTypeOf(target);
+      const key = `${type}-${target.id}`;
+      if (enriched[key]) return;
+      tmdb
+        .details(type, target.id)
+        .then((d) => !dead && setEnriched((e) => ({ ...e, [key]: d })))
+        .catch(() => {});
+    });
     return () => {
       dead = true;
     };
-  }, [current, enriched]);
+  }, [current, items, index, enriched]);
 
   /* rotation */
   useEffect(() => {
@@ -160,7 +163,7 @@ export default function Billboard({ seeds, onOpen }) {
                   src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=${muted ? 1 : 0}&loop=1&playlist=${trailerKey}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&enablejsapi=1`}
                   allow="autoplay; encrypted-media; picture-in-picture"
                   referrerPolicy="strict-origin-when-cross-origin"
-                  className="absolute left-1/2 top-1/2 h-[132%] w-[180%] -translate-x-1/2 -translate-y-1/2 border-0 opacity-80"
+                  className="absolute left-1/2 top-1/2 h-[132%] w-[180%] -translate-x-1/2 -translate-y-1/2 border-0 opacity-90"
                 />
               </div>
             )}
