@@ -8,14 +8,14 @@ import {
 } from 'lucide-react';
 import Player from '../components/Player';
 import NeedsBackend from '../components/NeedsBackend';
-import { API, PARTY_ORIGIN, PUBLIC_WEB_ORIGIN, SOCKET_ORIGIN, mediaTypeOf, poster, titleOf, yearOf } from '../lib/config';
+import { API, IMG, PUBLIC_WEB_ORIGIN, SOCKET_ORIGIN, mediaTypeOf, poster, printQualityOf, titleOf, yearOf } from '../lib/config';
 import { DEFAULT_SERVER } from '../lib/providers';
 import { matchesYouTubeSync } from '../lib/youtube';
 import { partyRequest, roomCredentials, saveRoomCredentials, P2PRoomSocket } from '../lib/party';
 import { copyText, partyInvite, validRoomId } from '../lib/invite';
 import { tmdb } from '../lib/api';
 import { item, spring, stagger } from '../lib/motion';
-import { Badge, SmartImage, toast } from '../components/ui';
+import { Badge, QualityBadge, SmartImage, toast } from '../components/ui';
 
 const clock = (s) => {
   const s2 = Math.max(0, Math.floor(s || 0));
@@ -62,6 +62,216 @@ function Message({ msg, mine }) {
       </div>
       <span className="mt-1 px-1 text-[9.5px] tabular text-textMuted/70">{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
     </motion.div>
+  );
+}
+
+/** Full details + Top Billed cast + Seasons/Episodes list + Similar titles inside Watch Party (matches /watch page) */
+function PartyTitleDetails({ now, joined, onSelectEpisode, onSelectTitle }) {
+  const [details, setDetails] = useState(null);
+  const [episodes, setEpisodes] = useState([]);
+  const [similar, setSimilar] = useState([]);
+  const [activeSeason, setActiveSeason] = useState(now?.season || 1);
+
+  const type = now?.type === 'tv' ? 'tv' : 'movie';
+  const id = now?.tmdbId;
+  const currentSeason = now?.season || 1;
+  const currentEpisode = now?.episode || 1;
+
+  useEffect(() => {
+    setActiveSeason(currentSeason);
+  }, [id, currentSeason]);
+
+  useEffect(() => {
+    if (!id) {
+      setDetails(null);
+      setSimilar([]);
+      return undefined;
+    }
+    let dead = false;
+    setDetails(null);
+    tmdb.details(type, id).then((d) => !dead && setDetails(d)).catch(() => {});
+    tmdb.similar(type, id).then((r) => !dead && setSimilar((r || []).slice(0, 14))).catch(() => {});
+    return () => { dead = true; };
+  }, [type, id]);
+
+  useEffect(() => {
+    if (type !== 'tv' || !id) {
+      setEpisodes([]);
+      return undefined;
+    }
+    let dead = false;
+    tmdb.season(id, activeSeason).then((d) => !dead && setEpisodes(d?.episodes || [])).catch(() => !dead && setEpisodes([]));
+    return () => { dead = true; };
+  }, [type, id, activeSeason]);
+
+  if (!id || !details) return null;
+
+  const seasonCount = Math.max(1, details.number_of_seasons || 1);
+
+  return (
+    <div className="mt-4 space-y-6 pb-8">
+      {/* Meta + Overview + Genres */}
+      <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5">
+        <div className="mb-2.5 flex flex-wrap items-center gap-2">
+          <QualityBadge quality={printQualityOf(details)} />
+          {details.status && <Badge tone="muted">{details.status}</Badge>}
+          {yearOf(details) && <span className="text-[12px] tabular text-textMuted">{yearOf(details)}</span>}
+          {details.vote_average ? <span className="text-[12px] font-bold tabular text-gold">{details.vote_average.toFixed(1)} ★</span> : null}
+        </div>
+        <h2 className="font-display text-lg font-extrabold text-white sm:text-xl">{titleOf(details)}</h2>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-textSub">
+          {(details.overview || '').trim() || 'No synopsis available yet.'}
+        </p>
+        {(details.genres || []).length > 0 && (
+          <div className="mt-3.5 flex flex-wrap gap-2">
+            {details.genres.map((g) => (
+              <span
+                key={g.id}
+                className="rounded-full border border-white/10 bg-white/[0.035] px-3 py-1 text-[11px] font-semibold text-textSub"
+              >
+                {g.name}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Top Billed Cast */}
+      {details.credits?.cast?.length > 0 && (
+        <div>
+          <h3 className="mb-3 text-[10.5px] font-bold uppercase tracking-[0.2em] text-textMuted">Top billed</h3>
+          <div className="no-scrollbar flex w-full gap-3 overflow-x-auto pb-1">
+            {details.credits.cast.slice(0, 14).map((c) => (
+              <div key={c.id} className="w-[84px] flex-shrink-0 text-center">
+                <div className="h-[84px] w-[84px] overflow-hidden rounded-2xl border border-white/10 bg-surface">
+                  <SmartImage
+                    src={c.profile_path ? `${IMG.face}${c.profile_path}` : null}
+                    alt={c.name}
+                    className="h-full w-full rounded-2xl"
+                    fallbackLabel={c.name?.[0]}
+                    loading="lazy"
+                  />
+                </div>
+                <p className="mt-1.5 line-clamp-2 text-[10.5px] font-semibold leading-tight text-textMain">{c.name}</p>
+                <p className="mt-0.5 line-clamp-1 text-[10px] text-textMuted">{c.character}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Seasons & Full Episodes List (for TV / Series) */}
+      {type === 'tv' && (
+        <div>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <h3 className="font-display text-[16px] font-bold text-white">Episodes</h3>
+            <div className="no-scrollbar ml-auto flex gap-1.5 overflow-x-auto">
+              {Array.from({ length: seasonCount }, (_, i) => i + 1).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setActiveSeason(s)}
+                  className={`whitespace-nowrap rounded-lg border px-3 py-1.5 text-[12px] font-bold transition-colors ${
+                    s === activeSeason
+                      ? 'border-primary/50 bg-primary/20 text-white'
+                      : 'border-white/10 bg-white/[0.03] text-textMuted hover:text-white'
+                  }`}
+                >
+                  Season {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {episodes.map((e) => {
+              const isCurrent = activeSeason === currentSeason && e.episode_number === currentEpisode;
+              return (
+                <button
+                  key={e.id}
+                  type="button"
+                  disabled={!joined}
+                  onClick={() => onSelectEpisode(activeSeason, e.episode_number)}
+                  className={`group flex w-full gap-3 rounded-2xl border p-2.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+                    isCurrent
+                      ? 'border-primary/50 bg-primary/[0.1] shadow-glow-sm'
+                      : 'border-white/[0.07] bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <div className="relative aspect-video w-[130px] flex-shrink-0 overflow-hidden rounded-xl sm:w-[175px]">
+                    <SmartImage
+                      src={poster(e.still_path, 'still')}
+                      alt={e.name}
+                      className="h-full w-full rounded-xl"
+                      fallbackLabel={`E${e.episode_number}`}
+                      loading="lazy"
+                    />
+                    <span
+                      className={`absolute inset-0 grid place-items-center bg-black/55 transition-opacity ${
+                        isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                      }`}
+                    >
+                      <Play className="h-6 w-6 fill-white text-white" />
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1 py-0.5">
+                    <div className="flex items-baseline gap-2">
+                      <span className="tabular text-[12px] font-extrabold text-textMuted">{e.episode_number}</span>
+                      <span className={`truncate text-[13.5px] font-bold ${isCurrent ? 'text-primaryLight' : 'text-white'}`}>
+                        {e.name}
+                      </span>
+                      {e.runtime ? <span className="ml-auto tabular text-[10.5px] text-textMuted">{e.runtime}m</span> : null}
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-textSub">{e.overview}</p>
+                    <div className="mt-1.5 flex items-center gap-2 text-[10.5px] tabular text-textMuted">
+                      {e.air_date}
+                      {e.vote_average ? <span className="text-gold">{e.vote_average.toFixed(1)} ★</span> : null}
+                      {isCurrent && <Badge tone="ember">Now playing</Badge>}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+            {!episodes.length && (
+              <p className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-5 text-center text-sm text-textMuted">
+                No episodes listed for season {activeSeason} yet.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Similar titles to switch easily */}
+      {similar.length > 0 && (
+        <div>
+          <h3 className="mb-3 font-display text-[15px] font-bold text-white">More like this</h3>
+          <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
+            {similar.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                disabled={!joined}
+                onClick={() => onSelectTitle({ ...m, media_type: m.media_type || type })}
+                className="group w-[112px] flex-shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-surface text-left transition-colors hover:border-primary/50 disabled:opacity-50"
+              >
+                <div className="aspect-[2/3]">
+                  <SmartImage
+                    src={poster(m.poster_path, 'poster')}
+                    alt={titleOf(m)}
+                    className="h-full w-full"
+                    fallbackLabel={titleOf(m)}
+                    imgClassName="object-cover transition-transform duration-300 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
+                <p className="truncate px-1.5 pt-1.5 text-[11px] font-semibold text-textMain">{titleOf(m)}</p>
+                <p className="truncate px-1.5 pb-1.5 text-[9.5px] text-textMuted">{yearOf(m) || '—'}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -1023,36 +1233,17 @@ function TheatreRoomInner() {
                 onProviderChange={(provider) => requestHost('change_source', { provider, tmdbId: now.tmdbId, type: now.type, season: now.season, episode: now.episode })}
               /></div>
 
-              {/* Season & Episode controls moved BELOW the player (matches normal Watch page) */}
-              {tv && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-display text-sm font-bold text-white">{now.title || 'Series'}</p>
-                    <p className="text-xs text-textMuted">Season {now.season || 1} · Episode {now.episode || 1}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={!joined || (now.episode || 1) <= 1}
-                      onClick={() => requestHost('select_title', { nowPlaying: { ...now, episode: Math.max(1, (now.episode || 1) - 1) } })}
-                      className={`${btn} bg-white/[0.04]`}
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" /> Prev Ep
-                    </button>
-                    <span className="rounded-xl border border-primary/40 bg-primary/15 px-3 py-1.5 font-display text-xs font-extrabold tabular text-white">
-                      S{now.season || 1} · E{now.episode || 1}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={!joined}
-                      onClick={() => requestHost('select_title', { nowPlaying: { ...now, episode: (now.episode || 1) + 1 } })}
-                      className={`${btn} bg-white/[0.04]`}
-                    >
-                      Next Ep <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              )}
+              {/* Same rich Details + Top Billed Cast + Seasons/Episodes list + Similar row as /watch */}
+              <PartyTitleDetails
+                now={now}
+                joined={joined}
+                onSelectEpisode={(s, ep) =>
+                  requestHost('select_title', {
+                    nowPlaying: { ...now, season: s, episode: ep },
+                  })
+                }
+                onSelectTitle={(m) => pickTitle(m)}
+              />
               </div>
                 : <div className="grid min-h-[200px] flex-1 place-items-center px-6 py-6 text-center"><motion.div variants={stagger(0, 0.08)} initial="hidden" animate="show">
                   <motion.div variants={item} className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-3xl border border-white/10 bg-white/[0.03]"><Play className="h-7 w-7 text-white/25" /></motion.div>
