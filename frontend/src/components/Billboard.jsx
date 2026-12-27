@@ -46,6 +46,8 @@ export default function Billboard({ seeds, onOpen }) {
   const [paused, setPaused] = useState(false);
   const [enriched, setEnriched] = useState({});
   const [canAutoplayTrailer, setCanAutoplayTrailer] = useState(true);
+  const [trailerReady, setTrailerReady] = useState(false);
+  const trailerTimer = useRef(null);
   const timer = useRef(null);
   const { scrollY } = useScroll();
   const layerY = useTransform(scrollY, [0, 700], [0, 90]);
@@ -62,6 +64,15 @@ export default function Billboard({ seeds, onOpen }) {
 
   const items = useMemo(() => (seeds || []).filter((t) => t?.id && (t.backdrop_path || t.poster_path)).slice(0, 6), [seeds]);
   const current = items[index];
+  const currentId = current ? `${mediaTypeOf(current)}-${current.id}` : null;
+  const currentTrailerKey = current && canAutoplayTrailer ? pickTrailer(enriched[currentId]) : null;
+
+  // Reset trailer fade-in on slide/video change so YouTube's load/pause overlay icons stay hidden
+  useEffect(() => {
+    setTrailerReady(false);
+    clearTimeout(trailerTimer.current);
+    return () => clearTimeout(trailerTimer.current);
+  }, [currentTrailerKey, muted]);
 
   /* fetch full metadata + trailer for the current and next candidate so trailers start fast */
   useEffect(() => {
@@ -155,15 +166,23 @@ export default function Billboard({ seeds, onOpen }) {
             )}
 
             {trailerKey && (
-              <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                {/* crop the player chrome out of frame */}
+              <div
+                className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-700 ${
+                  trailerReady ? 'opacity-90' : 'opacity-0'
+                }`}
+              >
+                {/* crop player chrome out of frame and fade in only after YouTube overlay icons clear */}
                 <iframe
                   key={`${trailerKey}-${muted ? 'm' : 'u'}`}
                   title=""
-                  src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=${muted ? 1 : 0}&loop=1&playlist=${trailerKey}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&enablejsapi=1`}
+                  onLoad={() => {
+                    clearTimeout(trailerTimer.current);
+                    trailerTimer.current = setTimeout(() => setTrailerReady(true), 1800);
+                  }}
+                  src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=${muted ? 1 : 0}&loop=1&playlist=${trailerKey}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1`}
                   allow="autoplay; encrypted-media; picture-in-picture"
                   referrerPolicy="strict-origin-when-cross-origin"
-                  className="absolute left-1/2 top-1/2 h-[132%] w-[180%] -translate-x-1/2 -translate-y-1/2 border-0 opacity-90"
+                  className="absolute left-1/2 top-1/2 h-[140%] w-[190%] -translate-x-1/2 -translate-y-1/2 border-0"
                 />
               </div>
             )}
